@@ -131,6 +131,14 @@ Hecho y funcionando (probado por el usuario):
 
 Pendiente de probar:
 
+-   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
+    (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
+    MSAA 2x en el asset URP activo (cambio global, para quitar el
+    parpadeo de bordes lejanos) y luz ambiente algo más alta
+    (`AmbientColor`, también en `ApplyNightLighting`). FOV de primera
+    persona 62. Ratón de primera persona: usa el Input System si hay
+    ratón, clic para capturarlo, flechas como alternativa.
+
 -   **Dos vistas de cámara (permanente, a petición del usuario):**
     `CameraViewSwitch.cs` (en `Assets/Scripts/Camera/`) se añade solo a
     `Main Camera` al pulsar Play. `V` alterna entre primera persona
