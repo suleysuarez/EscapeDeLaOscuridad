@@ -28,6 +28,21 @@ public class WallOcclusion : MonoBehaviour
         }
     }
 
+    // Switching the component off (checkbox in the Inspector) shows every wall again.
+    void OnDisable()
+    {
+        foreach (OccludableWall wall in hidden)
+        {
+            if (wall != null)
+            {
+                wall.SetHidden(false);
+            }
+        }
+
+        hidden.Clear();
+        current.Clear();
+    }
+
     void LateUpdate()
     {
         if (target == null)
