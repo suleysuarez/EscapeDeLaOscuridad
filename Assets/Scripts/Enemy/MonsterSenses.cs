@@ -82,6 +82,15 @@ public class MonsterSenses : MonoBehaviour
         NoiseSystem.NoiseMade -= OnNoise;
     }
 
+    // Empties the awareness. Used by the behavior tests (MonsterBehaviorTests).
+    public void ResetAwareness()
+    {
+        Awareness = 0f;
+        CanSeePlayer = false;
+        nextSuspicion = 0f;
+        tickTimer = 0f;
+    }
+
     // ---------- Sight ----------
 
     void Update()

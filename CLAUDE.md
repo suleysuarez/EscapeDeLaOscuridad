@@ -268,6 +268,19 @@ Pendiente de probar:
     (también creado por `AmbientAudio`) da sonido a los pasos del jugador
     (suaves al andar, más fuertes y rápidos al correr). Respiración y pasos del
     monstruo más fuertes y zona de volumen completo más ancha (6 u).
+-   **Monstruo, etapa 8 — pruebas de comportamiento (rama `feat/monster-ai`):**
+    `Tools > Escape > Run Monster Behavior Tests` (`RunMonsterBehaviorTests.cs`
+    + `Assets/Scripts/Testing/MonsterBehaviorTests.cs`, solo existe en el
+    Editor) entra en Play Mode, acelera el tiempo x5 y prueba con el monstruo
+    real: 1) patrulla (lugares distintos, ruta variada, atascos), 2) sentidos
+    (tiempo en notar al jugador quieto a distintas distancias, con y sin
+    linterna, de espaldas, escondido y tras una pared), 3) persecución →
+    búsqueda → patrulla, 4) escondites (encuentra al que vio entrar y NO al que
+    no vio entrar) y 5) huida corriendo con el monstruo 8 m detrás. Escribe el
+    informe en la Console y en `docs/monster_behavior_report.txt` ([ok] / [WARN]
+    / [FAIL]). No tocar teclado ni ratón mientras corre (~3-4 min).
+    `MonsterBrain.ResetToPatrol()` y `MonsterSenses.ResetAwareness()` existen
+    solo para estas pruebas.
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el

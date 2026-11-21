@@ -710,6 +710,18 @@ public class MonsterBrain : MonoBehaviour
         return true;
     }
 
+    // Forgets everything and goes back to patrolling. Used by the behavior tests (MonsterBehaviorTests).
+    public void ResetToPatrol()
+    {
+        hasKnownPosition = false;
+        lastSeenTime = -999f;
+        lastKnownVelocity = Vector3.zero;
+        awayUntil = 0f;
+        preferUntil = 0f;
+        recent.Clear();
+        SetState(MonsterState.Patrol);
+    }
+
     // ---------- Capture ----------
 
     void UpdateCapture()
