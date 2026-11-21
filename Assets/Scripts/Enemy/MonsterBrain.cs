@@ -119,6 +119,7 @@ public class MonsterBrain : MonoBehaviour
     private float repathTimer;
     private float lastChaseDuration;
     private float searchBudget;
+    private Transform mustInspect; // the hiding place it SAW the player enter: it does not give up before opening it
     private readonly List<SearchStop> searchPlan = new List<SearchStop>();
     private int searchIndex;
     private bool inspected;
@@ -499,6 +500,9 @@ public class MonsterBrain : MonoBehaviour
 
         near.Sort((a, b) => Vector3.Distance(a.position, center).CompareTo(Vector3.Distance(b.position, center)));
 
+        mustInspect = null;
+        Transform enteredSpot = null;
+
         if (PlayerStatus.MonsterSawEntering)
         {
             Transform entered = null;
@@ -512,6 +516,7 @@ public class MonsterBrain : MonoBehaviour
 
             if (entered != null)
             {
+                enteredSpot = entered;
                 near.Remove(entered);
                 near.Insert(0, entered);
             }
@@ -524,6 +529,22 @@ public class MonsterBrain : MonoBehaviour
                 && Vector3.Distance(hit.position, near[i].position) < 6f)
             {
                 AddSearchStop(hit.position, near[i]);
+            }
+        }
+
+        // It saw him go in: it goes straight to that hiding place (before anything else), and it will not
+        // give up until it has opened it, however far away it is by the walking route.
+        if (enteredSpot != null)
+        {
+            for (int i = 0; i < searchPlan.Count; i++)
+            {
+                if (searchPlan[i].hideSpot != enteredSpot) continue;
+
+                SearchStop first = searchPlan[i];
+                searchPlan.RemoveAt(i);
+                searchPlan.Insert(0, first);
+                mustInspect = enteredSpot;
+                break;
             }
         }
 
@@ -565,7 +586,8 @@ public class MonsterBrain : MonoBehaviour
 
     void UpdateSearch()
     {
-        if (stateTime > searchBudget)
+        bool mustFinish = mustInspect != null && stateTime < searchBudget + 45f;
+        if (stateTime > searchBudget && !mustFinish)
         {
             SetState(MonsterState.Patrol);
             return;
@@ -603,6 +625,7 @@ public class MonsterBrain : MonoBehaviour
                 if (!inspected && timer < hideSpotWait.x * 0.5f)
                 {
                     inspected = true;
+                    if (stop.hideSpot == mustInspect) mustInspect = null;
                     if (PlayerStatus.IsHidden && Vector3.Distance(PlayerStatus.HideSpotPosition, stop.hideSpot.position) < 3.5f)
                     {
                         SetState(MonsterState.Capture); // found him
