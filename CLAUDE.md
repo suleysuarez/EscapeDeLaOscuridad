@@ -203,8 +203,6 @@ pruebas para confirmarlo.**
 
 ### 5.6 Cosas a tener en cuenta
 
--   `LowPolyMonsterCreator.cs` (aportado por el usuario) es un generador
-    alternativo con primitivas, sin rig; no se usa. Se puede borrar.
 -   La escena `Level1_House` está en Build Settings (hace falta para
     Reintentar y para exportar).
 -   Guardar la escena (Ctrl+S) tras cada menú de Setup: añaden objetos.
