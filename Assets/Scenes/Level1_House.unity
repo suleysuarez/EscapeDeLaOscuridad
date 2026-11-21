@@ -3720,6 +3720,8 @@ GameObject:
   - component: {fileID: 158209623}
   - component: {fileID: 158209625}
   - component: {fileID: 158209624}
+  - component: {fileID: 158209627}
+  - component: {fileID: 158209626}
   m_Layer: 0
   m_Name: HideSpot_Wardrobe_Bedroom
   m_TagString: Untagged
@@ -3776,6 +3778,49 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.92, y: 1.896, z: 0.60000014}
   m_Center: {x: 0, y: 0.948, z: 0}
+--- !u!114 &158209626
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158209622}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e9f634f4768e4643b54f4d099e54aaa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HidingSpot
+  enterPrompt: Esconderse
+  exitPrompt: Salir del escondite
+  doorTime: 0.5
+--- !u!114 &158209627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158209622}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60a61fad48371424ba6e4c89cd0331d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Interactable
+  promptText: Esconderse
+  onInteract:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 158209626}
+        m_TargetAssemblyTypeName: HidingSpot, Assembly-CSharp
+        m_MethodName: Toggle
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &158515616
 GameObject:
   m_ObjectHideFlags: 0
@@ -5934,7 +5979,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterNavigation
   walkSpeed: 2.4
   runSpeed: 5.6
-  doorOpenDistance: 5
+  doorStopDistance: 3.4
+  doorPause: 0.7
   doorPathMargin: 2.6
   stuckSeconds: 2
 --- !u!195 &248172167
@@ -5976,16 +6022,27 @@ MonoBehaviour:
   minPatrolDistance: 8
   avoidRecent: 3
   reactTime: 0.9
+  investigateSpeedFactor: 1.25
   lookAroundTime: {x: 4, y: 6}
   loseSightTime: 2.5
   captureDistance: 2.2
+  chaseStartFactor: 0.75
+  chaseRampTime: 0.7
+  leadTime: 0.5
   searchRadius: 8
   searchPoints: 3
   searchLookTime: {x: 2.5, y: 4}
   searchMaxTime: 16
+  searchSpeedFactor: 1.45
+  lostPause: 1
+  hideSpotsToCheck: 2
+  hideSpotWait: {x: 3, y: 5}
   captureHold: 3
   releaseAfterCapture: 1
   showDebug: 1
+  scriptedSpeedFactor: 1.25
+  ambushDistance: 6.5
+  awayDistance: 28
 --- !u!114 &248172169
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6012,7 +6069,6 @@ MonoBehaviour:
   lightMultiplier: 1.4
   hiddenMultiplier: 0.05
   routeFactor: 1.6
-  showDebug: 1
 --- !u!1 &250624363
 GameObject:
   m_ObjectHideFlags: 0
@@ -7415,6 +7471,8 @@ GameObject:
   - component: {fileID: 333579815}
   - component: {fileID: 333579817}
   - component: {fileID: 333579816}
+  - component: {fileID: 333579819}
+  - component: {fileID: 333579818}
   m_Layer: 0
   m_Name: HideSpot_Wardrobe_Study
   m_TagString: Untagged
@@ -7471,6 +7529,49 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.92, y: 1.896, z: 0.60000014}
   m_Center: {x: 0, y: 0.948, z: -0.0000009536743}
+--- !u!114 &333579818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333579814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e9f634f4768e4643b54f4d099e54aaa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HidingSpot
+  enterPrompt: Esconderse
+  exitPrompt: Salir del escondite
+  doorTime: 0.5
+--- !u!114 &333579819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333579814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60a61fad48371424ba6e4c89cd0331d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Interactable
+  promptText: Esconderse
+  onInteract:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 333579818}
+        m_TargetAssemblyTypeName: HidingSpot, Assembly-CSharp
+        m_MethodName: Toggle
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &336982996
 GameObject:
   m_ObjectHideFlags: 0
@@ -8571,6 +8672,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410539441}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &423007726 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -413930134452501938, guid: 8cc806f5edd3bd845a1ef94893f64986, type: 3}
+  m_PrefabInstance: {fileID: 1169675243}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &423007730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 423007726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb37eebd6d8735b47816c3fd6bfbcf3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OpenablePart
+  kind: 0
+  openAngle: 100
+  slideFraction: 0.6
+  speed: 2.5
 --- !u!1 &423278577
 GameObject:
   m_ObjectHideFlags: 0
@@ -12827,6 +12949,60 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 623524312}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &639439960
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 639439962}
+  - component: {fileID: 639439961}
+  m_Layer: 0
+  m_Name: GameFlow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &639439961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 639439960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fcc602b361ec50c44965eb2ca584c06d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CaptureSequence
+  lungeTime: 0.24
+  scareTime: 1.75
+  faceDistance: 1.5
+  startFov: 62
+  impactFov: 32
+  scareVolume: 0.75
+  title: "\xA1TE ATRAP\xD3!"
+  retryText: Reintentar
+  settleTime: 0.9
+  faceShift: 0.2
+--- !u!4 &639439962
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 639439960}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &641485374
 GameObject:
   m_ObjectHideFlags: 0
@@ -14899,6 +15075,8 @@ GameObject:
   m_Component:
   - component: {fileID: 770241810}
   - component: {fileID: 770241811}
+  - component: {fileID: 770241813}
+  - component: {fileID: 770241812}
   m_Layer: 0
   m_Name: HideSpot_Shower_Bathroom
   m_TagString: Untagged
@@ -14943,6 +15121,49 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.4846363, y: 2.7917917, z: 1.4335995}
   m_Center: {x: 0, y: 1.3958958, z: 0}
+--- !u!114 &770241812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 770241809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e9f634f4768e4643b54f4d099e54aaa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HidingSpot
+  enterPrompt: Esconderse
+  exitPrompt: Salir del escondite
+  doorTime: 0.5
+--- !u!114 &770241813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 770241809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60a61fad48371424ba6e4c89cd0331d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Interactable
+  promptText: Esconderse
+  onInteract:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 770241812}
+        m_TargetAssemblyTypeName: HidingSpot, Assembly-CSharp
+        m_MethodName: Toggle
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &770764276
 GameObject:
   m_ObjectHideFlags: 0
@@ -22563,7 +22784,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -413930134452501938, guid: 8cc806f5edd3bd845a1ef94893f64986, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 423007730}
+    - targetCorrespondingSourceObject: {fileID: -5757406101998815754, guid: 8cc806f5edd3bd845a1ef94893f64986, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2086051857}
   m_SourcePrefab: {fileID: 100100000, guid: 8cc806f5edd3bd845a1ef94893f64986, type: 3}
 --- !u!4 &1170924489 stripped
 Transform:
@@ -25729,6 +25956,8 @@ GameObject:
   - component: {fileID: 1412402650}
   - component: {fileID: 1412402652}
   - component: {fileID: 1412402651}
+  - component: {fileID: 1412402654}
+  - component: {fileID: 1412402653}
   m_Layer: 0
   m_Name: HideSpot_Wardrobe_LivingRoom
   m_TagString: Untagged
@@ -25785,6 +26014,49 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.92, y: 1.896, z: 0.60000014}
   m_Center: {x: 0, y: 0.948, z: 0}
+--- !u!114 &1412402653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1412402649}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e9f634f4768e4643b54f4d099e54aaa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HidingSpot
+  enterPrompt: Esconderse
+  exitPrompt: Salir del escondite
+  doorTime: 0.5
+--- !u!114 &1412402654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1412402649}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60a61fad48371424ba6e4c89cd0331d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Interactable
+  promptText: Esconderse
+  onInteract:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1412402653}
+        m_TargetAssemblyTypeName: HidingSpot, Assembly-CSharp
+        m_MethodName: Toggle
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!4 &1417624750 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f8e07aee275e8a447b9ca50b3a89bfe1, type: 3}
@@ -38855,6 +39127,27 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &2086051853 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -5757406101998815754, guid: 8cc806f5edd3bd845a1ef94893f64986, type: 3}
+  m_PrefabInstance: {fileID: 1169675243}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2086051857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2086051853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb37eebd6d8735b47816c3fd6bfbcf3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OpenablePart
+  kind: 0
+  openAngle: 100
+  slideFraction: 0.6
+  speed: 2.5
 --- !u!1 &2092758631
 GameObject:
   m_ObjectHideFlags: 0
@@ -39804,3 +40097,4 @@ SceneRoots:
   - {fileID: 19711910}
   - {fileID: 248172164}
   - {fileID: 1359946049}
+  - {fileID: 639439962}
