@@ -131,8 +131,9 @@ GameObject:
   - component: {fileID: 64486629}
   - component: {fileID: 64486628}
   - component: {fileID: 64486627}
+  - component: {fileID: 64486631}
   m_Layer: 0
-  m_Name: Wall_Rigth
+  m_Name: Wall_Right
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -231,6 +232,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &64486631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 64486626}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db1030a54d04d5e44af239c5d33f30f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OccludableWall
 --- !u!1 &109274192
 GameObject:
   m_ObjectHideFlags: 0
@@ -243,6 +256,7 @@ GameObject:
   - component: {fileID: 109274195}
   - component: {fileID: 109274194}
   - component: {fileID: 109274193}
+  - component: {fileID: 109274197}
   m_Layer: 0
   m_Name: Wall_Front_B
   m_TagString: Untagged
@@ -343,6 +357,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &109274197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 109274192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db1030a54d04d5e44af239c5d33f30f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OccludableWall
 --- !u!1 &239208584
 GameObject:
   m_ObjectHideFlags: 0
@@ -488,6 +514,7 @@ GameObject:
   - component: {fileID: 363255929}
   - component: {fileID: 363255928}
   - component: {fileID: 363255927}
+  - component: {fileID: 363255931}
   m_Layer: 0
   m_Name: Wall_Front_A
   m_TagString: Untagged
@@ -588,6 +615,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &363255931
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 363255926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db1030a54d04d5e44af239c5d33f30f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OccludableWall
 --- !u!1 &509526475
 GameObject:
   m_ObjectHideFlags: 0
@@ -600,6 +639,7 @@ GameObject:
   - component: {fileID: 509526478}
   - component: {fileID: 509526477}
   - component: {fileID: 509526476}
+  - component: {fileID: 509526480}
   m_Layer: 0
   m_Name: Wall_Inner_A
   m_TagString: Untagged
@@ -700,6 +740,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &509526480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509526475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db1030a54d04d5e44af239c5d33f30f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OccludableWall
 --- !u!1 &525847212
 GameObject:
   m_ObjectHideFlags: 0
@@ -839,6 +891,7 @@ GameObject:
   - component: {fileID: 991871014}
   - component: {fileID: 991871013}
   - component: {fileID: 991871012}
+  - component: {fileID: 991871016}
   m_Layer: 0
   m_Name: Wall_Left
   m_TagString: Untagged
@@ -939,6 +992,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &991871016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 991871011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db1030a54d04d5e44af239c5d33f30f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OccludableWall
 --- !u!1 &1200578145
 GameObject:
   m_ObjectHideFlags: 0
@@ -1204,6 +1269,7 @@ GameObject:
   - component: {fileID: 1719892844}
   - component: {fileID: 1719892843}
   - component: {fileID: 1719892842}
+  - component: {fileID: 1719892846}
   m_Layer: 0
   m_Name: Wall_Back
   m_TagString: Untagged
@@ -1304,6 +1370,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1719892846
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1719892841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db1030a54d04d5e44af239c5d33f30f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OccludableWall
 --- !u!1 &1773710748
 GameObject:
   m_ObjectHideFlags: 0
@@ -1317,6 +1395,7 @@ GameObject:
   - component: {fileID: 1773710749}
   - component: {fileID: 1773710752}
   - component: {fileID: 1773710753}
+  - component: {fileID: 1773710754}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1455,6 +1534,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 239208588}
+--- !u!114 &1773710754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1773710748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f005b73aecb14247863935deaa43aaa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WallOcclusion
+  target: {fileID: 0}
+  radius: 0.4
+  maxDistance: 40
 --- !u!1 &1777512728
 GameObject:
   m_ObjectHideFlags: 0
@@ -1467,6 +1561,7 @@ GameObject:
   - component: {fileID: 1777512731}
   - component: {fileID: 1777512730}
   - component: {fileID: 1777512729}
+  - component: {fileID: 1777512733}
   m_Layer: 0
   m_Name: Wall_Inner_B
   m_TagString: Untagged
@@ -1567,6 +1662,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1777512733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777512728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db1030a54d04d5e44af239c5d33f30f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OccludableWall
 --- !u!1 &2136117516
 GameObject:
   m_ObjectHideFlags: 0
