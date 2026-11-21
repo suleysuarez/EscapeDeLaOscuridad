@@ -39,9 +39,16 @@ public class PlayerAnimator : MonoBehaviour
     private Quaternion bodyRestRotation;
     private float bodyY, bodyZ, bodyTilt, bodyShake;
 
+    [Tooltip("The item that makes the flashlight appear in his hand (the name used in PlayerItems).")]
+    public string flashlightItem = "Linterna";
+
     private CharacterController controller;
     private PlayerRun run;
     private PlayerCrouch crouch;
+    private PlayerItems items;
+    private CameraViewSwitch viewSwitch;
+    private GameObject[] flashlightPieces = new GameObject[0];
+    private float carryBlend;
 
     private Light flashlightLight;
     private Material lensMaterial;
@@ -80,6 +87,7 @@ public class PlayerAnimator : MonoBehaviour
         controller = GetComponent<CharacterController>();
         run = GetComponent<PlayerRun>();
         crouch = GetComponent<PlayerCrouch>();
+        items = GetComponent<PlayerItems>();
 
         Transform model = transform.Find("Model");
         if (model == null)
@@ -112,13 +120,16 @@ public class PlayerAnimator : MonoBehaviour
         Transform lightObject = transform.Find("Flashlight");
         if (lightObject != null) flashlightLight = lightObject.GetComponent<Light>();
 
+        List<GameObject> pieces = new List<GameObject>();
         foreach (Transform t in all)
         {
+            if (t.name == "Flashlight" || t.name == "FlashlightLens") pieces.Add(t.gameObject);
+
             if (t.name != "FlashlightLens") continue;
             Renderer r = t.GetComponent<Renderer>();
             if (r != null) lensMaterial = r.material; // an own copy, so only this lens changes
-            break;
         }
+        flashlightPieces = pieces.ToArray();
     }
 
     // ---------- Every frame ----------
@@ -138,6 +149,13 @@ public class PlayerAnimator : MonoBehaviour
 
         bool running = run != null && run.IsRunning;
         bool crouching = crouch != null && crouch.IsCrouching;
+
+        // The flashlight is in his hand only while he carries it (he has to find it first) and the body is seen.
+        bool carrying = items != null && items.Has(flashlightItem);
+        if (viewSwitch == null) viewSwitch = FindFirstObjectByType<CameraViewSwitch>();
+        bool firstPerson = viewSwitch != null && viewSwitch.IsFirstPerson;
+        SetFlashlightVisible(carrying && !firstPerson);
+        carryBlend = Mathf.MoveTowards(carryBlend, carrying ? 1f : 0f, 4f * dt);
 
         runBlend = Mathf.MoveTowards(runBlend, running ? 1f : 0f, 5f * dt);
         crouchBlend = Mathf.MoveTowards(crouchBlend, crouching ? 1f : 0f, 5f * dt);
@@ -165,6 +183,14 @@ public class PlayerAnimator : MonoBehaviour
         }
 
         UpdateFlashlightLens();
+    }
+
+    void SetFlashlightVisible(bool visible)
+    {
+        foreach (GameObject piece in flashlightPieces)
+        {
+            if (piece != null && piece.activeSelf != visible) piece.SetActive(visible);
+        }
     }
 
     // The lens glows when the light is on.
@@ -213,8 +239,9 @@ public class PlayerAnimator : MonoBehaviour
         // The left arm hangs and sways a little; the right one holds the flashlight steady.
         Add(J.ShoulderL, breathe * 0.8f, 0f, 0f);
         Add(J.ElbowL, 0f, 0f, 0f);
-        Add(J.ShoulderR, Mathf.Sin(time * 0.9f) * 1.0f, 0f, 0f);
-        Add(J.ElbowR, Mathf.Sin(time * 1.1f) * 1.2f, 0f, 0f);
+        float free = 1f - carryBlend;                     // 1 = empty-handed
+        Add(J.ShoulderR, Mathf.Sin(time * 0.9f) * 1.0f + 25f * free, 0f, -8f * free);
+        Add(J.ElbowR, Mathf.Sin(time * 1.1f) * 1.2f + 40f * free, 0f, 0f);
 
         // ---- walking and running ----
         if (g > 0.01f)
@@ -249,8 +276,8 @@ public class PlayerAnimator : MonoBehaviour
             // The left arm swings against the left leg (bent more when running); the right arm holds the flashlight.
             Add(J.ShoulderL, s * armAmp, 0f, 0f);
             Add(J.ElbowL, -Mathf.Lerp(8f, 42f, r) * g, 0f, 0f);
-            Add(J.ShoulderR, cs * Mathf.Lerp(3f, 9f, r) * g, 0f, 0f);
-            Add(J.ElbowR, -Mathf.Lerp(0f, 24f, r) * g + s * 2f * g, 0f, 0f);
+            Add(J.ShoulderR, cs * Mathf.Lerp(3f, 9f, r) * g * carryBlend - s * armAmp * free, 0f, 0f);
+            Add(J.ElbowR, (-Mathf.Lerp(0f, 24f, r) * g + s * 2f * g) * carryBlend - Mathf.Lerp(8f, 42f, r) * g * free, 0f, 0f);
         }
 
         // ---- crouching ----

@@ -18,6 +18,10 @@ using UnityEngine.Rendering;
 public static class BuildPlayer
 {
     const string PlayerName = "Player";
+
+    // The model is scaled up from the feet so that he is easy to see from the isometric camera in a house that is
+    // twice as big as in the first design. The CharacterController (his real, physical size) does not change.
+    const float ModelScale = 1.4f;
     const string ModelName = "Model";
     const string DataPath = "Assets/Models/Player/player_data.json";
     const string MeshFolder = "Assets/Models/Player";
@@ -82,6 +86,7 @@ public static class BuildPlayer
         model.transform.SetParent(player.transform, false);
         model.transform.localPosition = new Vector3(0f, -1f, 0f);
         model.transform.localRotation = Quaternion.identity;
+        model.transform.localScale = Vector3.one * ModelScale;
 
         Dictionary<string, Transform> joints = new Dictionary<string, Transform>();
         joints[""] = model.transform;

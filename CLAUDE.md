@@ -150,11 +150,16 @@ resultado sin abrir Unity) y repetir Build Monster.
     `docs/reference/player_reference.png`): joven de pelo castaño despeinado y
     gesto serio, chaqueta verde oliva con capucha, camiseta oscura, pantalón
     cargo gris oscuro, botas marrones, mochila y linterna en la mano derecha
-    (la lente brilla con `F`). Animación procedural (`PlayerAnimator`): quieto,
+    (solo aparece en su mano cuando la ha recogido, y desaparece si la suelta
+    con `G`; sin ella la mano queda relajada; la lente brilla con `F`).
+    Cabeza un 22 % más grande y rostro marcado para que se lea desde la
+    cámara; el modelo se escala x1.4 (`ModelScale` en `BuildPlayer.cs`, ~2.5 m)
+    sobre un `CharacterController` que no cambia. Animación procedural (`PlayerAnimator`): quieto,
     andar, correr, agacharse, esconderse (entra y sale del armario mientras se
     abren las puertas) y atrapado (plano corto en isométrica antes del corte a
     la cara del monstruo). Mide ~1.8 m dentro del `CharacterController` (2 m),
-    que no cambia; la luz de la linterna está en la lente, apuntando igual.
+    que no cambia (2 m); la luz de la linterna está en la lente de la mano,
+    apuntando igual.
 -   **Cámaras**: isométrica fija y primera persona (`CameraViewSwitch`, `V`).
     `WallOcclusion` está apagado a propósito.
 -   **Interacción** (`Interactable` + `PlayerInteractor`, aviso flotante

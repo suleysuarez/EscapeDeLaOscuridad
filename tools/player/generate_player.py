@@ -36,6 +36,7 @@ TEX_DIR = os.path.join(REPO, "Assets", "Textures")
 FACE = {"eye_x": 0.034, "eye_y": 0.105, "brow_y": 0.131, "nose_y": 0.068, "mouth_y": 0.020}
 FACE_BOUNDS = (-0.10, 0.10, -0.05, 0.23)    # x0, x1, y0, y1 of the front projection of the head
 TRI_SCALE = 2.6
+HEAD_SCALE = (1.22, 1.22, 1.22)   # the head is 22 % bigger than real: the face can be seen from far away
 
 
 # ------------------------------------------------------------------ small helpers
@@ -238,9 +239,9 @@ def build_rig():
     def J(name, parent, pos, rot=(0, 0, 0)):
         joints.append({"name": name, "parent": parent, "pos": list(pos), "rot": list(rot)})
 
-    def P(name, joint, mesh, material, pos=(0, 0, 0), rot=(0, 0, 0)):
+    def P(name, joint, mesh, material, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
         parts.append({"name": name, "joint": joint, "mesh": mesh, "material": material,
-                      "pos": list(pos), "rot": list(rot), "scale": [1, 1, 1]})
+                      "pos": list(pos), "rot": list(rot), "scale": list(scale)})
 
     J("Body", "", (0, 0, 0))
     J("Hips", "Body", (0, 0.95, 0))
@@ -254,8 +255,8 @@ def build_rig():
     P("Jacket", "Chest", "Jacket", "jacket")
     P("Pack", "Chest", "Pack", "pack")
     P("NeckMesh", "Neck", "Neck", "skin")
-    P("HeadMesh", "Head", "Head", "face")
-    P("Hair", "Head", "Hair", "hair")
+    P("HeadMesh", "Head", "Head", "face", scale=HEAD_SCALE)
+    P("Hair", "Head", "Hair", "hair", scale=HEAD_SCALE)
 
     for side, sign in (("L", -1.0), ("R", 1.0)):
         # the right arm holds the flashlight forward and low; the left one hangs relaxed
@@ -367,7 +368,7 @@ def make_textures():
     rng = np.random.default_rng(41)
 
     for material, (name, color, wear) in CLOTH.items():
-        Image.fromarray(cloth_texture(128, color, wear, rng).astype(np.uint8)).save(os.path.join(TEX_DIR, name))
+        Image.fromarray(cloth_texture(256, color, wear, rng).astype(np.uint8)).save(os.path.join(TEX_DIR, name))
 
     # Face: warm skin with the features painted on the front projection of the head.
     sz = 256
@@ -393,23 +394,24 @@ def make_textures():
     d = ImageDraw.Draw(img)
     for sx in (-1, 1):
         ex, ey = to_px(FACE["eye_x"] * sx, FACE["eye_y"])
-        d.ellipse((ex - 14, ey - 7, ex + 14, ey + 7), fill=(226, 218, 206))                    # the white of the eye
+        d.ellipse((ex - 18, ey - 9, ex + 18, ey + 9), fill=(232, 224, 212))                    # the white of the eye
         gaze = -4                                                                              # looking to the left
-        d.ellipse((ex + gaze - 6, ey - 6, ex + gaze + 6, ey + 6), fill=(58, 38, 26))           # iris
-        d.ellipse((ex + gaze - 3, ey - 3, ex + gaze + 3, ey + 3), fill=(10, 8, 8))             # pupil
-        d.arc((ex - 15, ey - 10, ex + 15, ey + 8), 195, 345, fill=(40, 24, 18), width=3)       # upper lid
+        d.ellipse((ex + gaze - 8, ey - 8, ex + gaze + 8, ey + 8), fill=(58, 38, 26))           # iris
+        d.ellipse((ex + gaze - 4, ey - 4, ex + gaze + 4, ey + 4), fill=(10, 8, 8))             # pupil
+        d.arc((ex - 19, ey - 12, ex + 19, ey + 10), 195, 345, fill=(40, 24, 18), width=4)       # upper lid
         # Furrowed eyebrows: low and thick on the inside, rising to the outside.
         bx, by = to_px(FACE["eye_x"] * sx, FACE["brow_y"])
-        inner = (bx - sx * 16, by + 7)
-        outer = (bx + sx * 18, by - 7)
-        d.line([inner, (bx, by - 1), outer], fill=(40, 26, 18), width=7)
+        inner = (bx - sx * 18, by + 9)
+        outer = (bx + sx * 20, by - 8)
+        d.line([inner, (bx, by - 1), outer], fill=(34, 22, 15), width=10)
     mx, my = to_px(0.0, FACE["mouth_y"])                                                       # a tight, worried mouth
-    d.line([(mx - 17, my + 1), (mx, my + 3), (mx + 17, my + 1)], fill=(88, 46, 40), width=3)
+    d.line([(mx - 20, my + 1), (mx, my + 4), (mx + 20, my + 1)], fill=(70, 34, 30), width=4)
     d.arc((mx - 12, my + 3, mx + 12, my + 12), 20, 160, fill=(150, 92, 80), width=2)           # lower lip
     nx, ny = to_px(0.0, FACE["nose_y"] - 0.012)
     for sx in (-1, 1):
         d.ellipse((nx + sx * 7 - 2, ny - 2, nx + sx * 7 + 2, ny + 2), fill=(70, 40, 32))        # nostrils
-    img.save(os.path.join(TEX_DIR, TEXTURE_FILES["face"]))
+    # Saved at double size with smooth edges, so it does not look like big pixels when the head is close.
+    img.resize((512, 512), Image.LANCZOS).save(os.path.join(TEX_DIR, TEXTURE_FILES["face"]))
 
 
 # ------------------------------------------------------------------ preview (software renderer)
