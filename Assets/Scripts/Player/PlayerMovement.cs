@@ -6,6 +6,7 @@ public class PlayerMovement : MonoBehaviour
 {
     public float speed = 4f;
     public float gravity = -9.81f;
+    public float rotationSpeed = 720f;
 
     private CharacterController controller;
     private Vector3 verticalVelocity;
@@ -29,6 +30,13 @@ public class PlayerMovement : MonoBehaviour
         movement = Vector3.ClampMagnitude(movement, 1f);
 
         controller.Move(movement * speed * Time.deltaTime);
+
+        if (movement.sqrMagnitude > 0.001f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(movement, Vector3.up);
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        }
 
         if (controller.isGrounded && verticalVelocity.y < 0)
         {
