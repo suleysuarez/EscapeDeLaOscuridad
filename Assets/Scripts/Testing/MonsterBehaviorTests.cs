@@ -285,63 +285,86 @@ public class MonsterBehaviorTests : MonoBehaviour
             new DetectCase("dark, 6 m away but behind a real WALL or door", 6f, false, Mode.Wall, 0f)
         };
 
+        // The patrol leaves doors open at random: close them all so that "a wall or a door" always means a barrier.
+        foreach (Door d in doors) if (d != null) d.SetOpen(false);
+        yield return new WaitForSeconds(1.5f);
+
         foreach (DetectCase c in cases)
         {
-            Vector3 monsterPos = Vector3.zero, playerPos = Vector3.zero;
-            float yaw = 0f;
-            bool found = false;
+            // The wall case is tried in several places (a failure may depend on where it is); the others in one.
+            List<Placement> spots = FindPlacements(c.distance, c.mode, c.mode == Mode.Wall ? 8 : 1);
 
-            foreach (MonsterPatrolPoint basePoint in points)
-            {
-                monsterPos = basePoint.transform.position;
-                if (TryPlacement(monsterPos, c.distance, c.mode, out playerPos, out yaw)) { found = true; break; }
-            }
-
-            if (!found)
+            if (spots.Count == 0)
             {
                 report.AppendLine("  [n/a] " + c.label + ": no place in the house has room for this test.");
                 continue;
             }
 
-            PlayerStatus.IsHidden = c.mode == Mode.Hidden;
-            if (flashlight != null) flashlight.enabled = c.lit;
-
-            PlaceMonster(monsterPos, yaw);
-            brain.ResetToPatrol();
-            nav.Stop();
-            Teleport(playerPos);
-            senses.ResetAwareness();
-
-            float t = 0f, limit = 30f, maxAwareness = 0f;
-            bool detected = false;
-
-            while (t < limit)
+            for (int i = 0; i < spots.Count; i++)
             {
-                yield return null;
-                t += Time.deltaTime;
-                maxAwareness = Mathf.Max(maxAwareness, senses.Awareness);
-                if (senses.Awareness >= 0.999f) { detected = true; break; }
-            }
-
-            string result = detected ? "noticed in " + t.ToString("0.0") + " s" : "NOT noticed in " + limit + " s (awareness reached " + maxAwareness.ToString("0.00") + ")";
-
-            if (c.expectWithin <= 0f)
-            {
-                Judge(!detected, false, c.label + ": " + result + " (expected: never)");
-            }
-            else if (detected)
-            {
-                Judge(t <= c.expectWithin, true, c.label + ": " + result + " (expected within " + c.expectWithin + " s)");
-            }
-            else
-            {
-                Judge(false, false, c.label + ": " + result + " (expected within " + c.expectWithin + " s)");
+                string label = spots.Count > 1 ? c.label + " (spot " + (i + 1) + " of " + spots.Count + ")" : c.label;
+                yield return StartCoroutine(RunDetectCase(c, label, spots[i]));
             }
         }
 
         PlayerStatus.IsHidden = false;
         if (flashlight != null) flashlight.enabled = false;
         brain.enabled = true;
+    }
+
+    // Measures how long the senses take to notice the player in one placement.
+    IEnumerator RunDetectCase(DetectCase c, string label, Placement spot)
+    {
+        PlayerStatus.IsHidden = c.mode == Mode.Hidden;
+        if (flashlight != null) flashlight.enabled = c.lit;
+
+        PlaceMonster(spot.monster, spot.yaw);
+        brain.ResetToPatrol();
+        nav.Stop();
+        Teleport(spot.player);
+        senses.ResetAwareness();
+
+        // Diagnosis for the wall case: what do the three rays of the senses hit, and does any noise arrive?
+        string rays = c.mode == Mode.Wall ? DescribeRays(nav.transform.position, movement.transform.position) : null;
+        noiseEvents = 0;
+        NoiseSystem.NoiseMade += CountNoise;
+
+        float t = 0f, limit = c.mode == Mode.Wall ? 20f : 30f, maxAwareness = 0f;
+        bool detected = false;
+
+        while (t < limit)
+        {
+            yield return null;
+            t += Time.deltaTime;
+            maxAwareness = Mathf.Max(maxAwareness, senses.Awareness);
+            if (senses.Awareness >= 0.999f) { detected = true; break; }
+        }
+
+        NoiseSystem.NoiseMade -= CountNoise;
+
+        string result = detected ? "noticed in " + t.ToString("0.0") + " s" : "NOT noticed in " + limit + " s (awareness reached " + maxAwareness.ToString("0.00") + ")";
+
+        if (c.expectWithin <= 0f)
+        {
+            Judge(!detected, false, label + ": " + result + " (expected: never)");
+        }
+        else if (detected)
+        {
+            Judge(t <= c.expectWithin, true, label + ": " + result + " (expected within " + c.expectWithin + " s)");
+        }
+        else
+        {
+            Judge(false, false, label + ": " + result + " (expected within " + c.expectWithin + " s)");
+        }
+
+        // When the wall case fails, say exactly what happened.
+        if (rays != null && detected)
+        {
+            report.AppendLine("      diagnosis: " + rays + " | noises that reached it: " + noiseEvents
+                              + " | sees the player at the end: " + senses.CanSeePlayer
+                              + " | monster at " + nav.transform.position + ", player at " + movement.transform.position
+                              + " | distance " + Flat(nav.transform.position, movement.transform.position).ToString("0.0"));
+        }
     }
 
     // ================================================================ 3. chase and search
@@ -570,35 +593,117 @@ public class MonsterBehaviorTests : MonoBehaviour
 
     // ================================================================ placement helpers
 
+    private struct Placement
+    {
+        public Vector3 monster, player;
+        public float yaw;
+    }
+
     // A spot on the NavMesh at distance 'd' from the monster, in front of it (or behind it, or behind a wall).
-    // 'yaw' is the direction the monster must face.
+    // 'yaw' is the direction the monster must face. It tries the 24 directions and takes the first that works.
     bool TryPlacement(Vector3 monsterPos, float d, Mode mode, out Vector3 playerPos, out float yaw)
     {
         for (int k = 0; k < 24; k++)
         {
-            float angle = k * 15f;
-            Vector3 dir = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-            Vector3 candidate = monsterPos + (mode == Mode.Behind ? -dir : dir) * d;
-
-            NavMeshHit hit;
-            if (!NavMesh.SamplePosition(candidate, out hit, 0.6f, NavMesh.AllAreas)) continue;
-
-            bool blocked = Physics.Linecast(monsterPos + Vector3.up * 2.9f, new Vector3(hit.position.x, 1f, hit.position.z),
-                                            ~0, QueryTriggerInteraction.Ignore);
-
-            // A wall test needs a real wall (or a door) in the way of the feet, chest AND head rays;
-            // a low piece of furniture does not count: the monster is tall and sees over it.
-            if (mode == Mode.Wall) { if (!BlockedByWall(monsterPos, hit.position)) continue; }
-            else if (blocked) continue;
-
-            playerPos = new Vector3(hit.position.x, 0f, hit.position.z);
-            yaw = angle;
-            return true;
+            if (TryAngle(monsterPos, d, mode, k, out playerPos, out yaw)) return true;
         }
 
         playerPos = Vector3.zero;
         yaw = 0f;
         return false;
+    }
+
+    // One direction (k * 15 degrees).
+    bool TryAngle(Vector3 monsterPos, float d, Mode mode, int k, out Vector3 playerPos, out float yaw)
+    {
+        float angle = k * 15f;
+        Vector3 dir = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+        Vector3 candidate = monsterPos + (mode == Mode.Behind ? -dir : dir) * d;
+
+        playerPos = Vector3.zero;
+        yaw = angle;
+
+        NavMeshHit hit;
+        if (!NavMesh.SamplePosition(candidate, out hit, 0.6f, NavMesh.AllAreas)) return false;
+
+        bool blocked = Physics.Linecast(monsterPos + Vector3.up * 2.9f, new Vector3(hit.position.x, 1f, hit.position.z),
+                                        ~0, QueryTriggerInteraction.Ignore);
+
+        // A wall test needs a real wall (or a door) in the way of the feet, chest AND head rays;
+        // a low piece of furniture does not count: the monster is tall and sees over it.
+        if (mode == Mode.Wall) { if (!BlockedByWall(monsterPos, hit.position)) return false; }
+        else if (blocked) return false;
+
+        playerPos = new Vector3(hit.position.x, 0f, hit.position.z);
+        return true;
+    }
+
+    // Up to 'max' different placements spread over the whole house (all the base points and directions that work).
+    List<Placement> FindPlacements(float d, Mode mode, int max)
+    {
+        List<Placement> all = new List<Placement>();
+
+        foreach (MonsterPatrolPoint basePoint in points)
+        {
+            Vector3 m = basePoint.transform.position;
+
+            for (int k = 0; k < 24; k++)
+            {
+                Vector3 p;
+                float yaw;
+                if (TryAngle(m, d, mode, k, out p, out yaw))
+                {
+                    Placement placement = new Placement();
+                    placement.monster = m;
+                    placement.player = p;
+                    placement.yaw = yaw;
+                    all.Add(placement);
+                }
+            }
+        }
+
+        if (all.Count <= max) return all;
+
+        // Evenly spread, so they come from different parts of the house.
+        List<Placement> chosen = new List<Placement>();
+        for (int i = 0; i < max; i++) chosen.Add(all[(int)((i + 0.5f) * all.Count / max)]);
+        return chosen;
+    }
+
+    private int noiseEvents;
+
+    void CountNoise(Vector3 position, float loudness, float radius)
+    {
+        noiseEvents++;
+    }
+
+    // The same three rays the senses throw, and what each one hits.
+    string DescribeRays(Vector3 monsterPos, Vector3 playerPos)
+    {
+        Vector3 eye = monsterPos + Vector3.up * 2.9f;
+        float[] heights = { 0.2f, 1f, 1.8f };
+        StringBuilder sb = new StringBuilder("rays ");
+
+        foreach (float h in heights)
+        {
+            Vector3 point = new Vector3(playerPos.x, h, playerPos.z);
+            Vector3 dir = point - eye;
+            float length = dir.magnitude;
+            RaycastHit hit;
+
+            if (Physics.Raycast(eye, dir / length, out hit, length + 0.5f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                bool isPlayer = hit.collider.GetComponentInParent<PlayerMovement>() != null;
+                sb.Append("[y" + h.ToString("0.0") + ": " + hit.collider.name + " at " + hit.distance.ToString("0.0") + " m"
+                          + (isPlayer ? " = PLAYER" : "") + "] ");
+            }
+            else
+            {
+                sb.Append("[y" + h.ToString("0.0") + ": nothing] ");
+            }
+        }
+
+        return sb.ToString();
     }
 
     bool BlockedByWall(Vector3 monsterPos, Vector3 playerPos)
