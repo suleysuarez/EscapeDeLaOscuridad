@@ -44,9 +44,6 @@ public class MonsterSenses : MonoBehaviour
     [Tooltip("A noise is ignored if the walking route to it is longer than radius x this (walls muffle it).")]
     public float routeFactor = 1.6f;
 
-    [Header("Debug")]
-    public bool showDebug = true;
-
     public float Awareness { get; private set; }
     public bool CanSeePlayer { get; private set; }
 
@@ -59,9 +56,6 @@ public class MonsterSenses : MonoBehaviour
 
     private float tickTimer;
     private float nextSuspicion;
-    private float lastGain;
-    private float lastDistance;
-    private bool lastLit;
 
     void Start()
     {
@@ -136,10 +130,6 @@ public class MonsterSenses : MonoBehaviour
         if (hidden) gain *= hiddenMultiplier;
         if (close) gain = Mathf.Max(gain, 1.2f);
         if (!CanSeePlayer) gain = 0f;
-
-        lastGain = gain;
-        lastDistance = distance;
-        lastLit = lit;
 
         bool chasing = brain.State == MonsterBrain.MonsterState.Chase || brain.State == MonsterBrain.MonsterState.Capture;
 
@@ -233,18 +223,7 @@ public class MonsterSenses : MonoBehaviour
         return length;
     }
 
-    // ---------- Debug ----------
-
-    void OnGUI()
-    {
-        if (!showDebug) return;
-
-        string bar = new string('#', Mathf.RoundToInt(Awareness * 20f)).PadRight(20, '.');
-        GUI.Label(new Rect(10, 50, 620, 24),
-                  "Conciencia [" + bar + "] " + Awareness.ToString("0.00")
-                  + (CanSeePlayer ? "  VE al jugador" : "  no lo ve")
-                  + "  dist " + lastDistance.ToString("0") + (lastLit ? "  (linterna)" : ""));
-    }
+    // ---------- Debug (Scene view only) ----------
 
     void OnDrawGizmosSelected()
     {

@@ -203,6 +203,36 @@ Pendiente de probar:
     azar; una persecución larga alarga la búsqueda (hasta +8 s). Velocidades:
     investigar 3.0, buscar 3.5, perseguir 5.6 (jugador corriendo 5.4).
     El HUD muestra parada y tiempo de búsqueda.
+-   **Monstruo, etapa 6 — escondites y captura (rama `feat/monster-ai`):**
+    `Tools > Escape > Setup Hiding And Capture` (`SetupHidingAndCapture.cs`)
+    convierte los objetos `HideSpot*` (3 armarios y la ducha) en escondites
+    (`HidingSpot` + `Interactable` «Esconderse» + puertas animadas con
+    `OpenablePart`), crea el objeto `GameFlow` con `CaptureSequence` y añade
+    la escena a Build Settings (ajuste del proyecto, hace falta para
+    Reintentar). Esconderse (E dentro, E fuera): el jugador queda inmóvil,
+    invisible, sin linterna y `PlayerStatus` avisa al monstruo; solo si el
+    monstruo tenía línea de visión al entrar (`MonsterSawEntering`) revisa ese
+    escondite primero al buscar; si no, solo lo encuentra si le toca revisarlo.
+    Captura (`MonsterBrain.Captured`): el jugador se congela, una cámara
+    se lanza contra la cara del monstruo temblando con un destello (jumpscare
+    de 1.4 s) y aparece «¡TE ATRAPÓ!» con el botón «Reintentar», que recarga
+    solo el nivel actual. `GameReset` restablece el estado compartido (tiempo,
+    escondido) en cada carga de escena. `releaseAfterCapture` queda en false.
+    Se quitó el texto de «Conciencia» de `MonsterSenses`.
+    **Rediseño de la captura:** `CaptureSequence` (ya existente) ahora hace
+    primero el jumpscare (corte a los ojos del jugador, el monstruo se lanza
+    a la cámara en 0.24 s con la cara llenando la pantalla, destello, chillido
+    procedural `ProceduralSounds.Scare()`, temblor corto, parpadeo y barras de
+    distorsión, y luego la pantalla se oscurece poco a poco) y después la
+    pantalla de derrota: la cara del monstruo a la derecha, iluminada de lado
+    (media cara en sombra) por una cámara que se desliza, a la izquierda
+    «¡TE ATRAPÓ!» (blanco envejecido con sombra rojo oscuro, fuente
+    «Chiller» si está instalada) y el botón «Reintentar» (gris carbón/rojizo,
+    hover, pulsado con destello rojo y fundido, sonido), con viñeta y
+    manchas/goteos de sangre sutiles (texturas pequeñas hechas por código).
+    Enter o R también reintentan. **Escondido:** `HidingSpot` oscurece la
+    pantalla dejando solo una rendija vertical que «respira» (la grieta entre
+    las puertas) y un aviso «[E] salir», para que se note que estás dentro.
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el

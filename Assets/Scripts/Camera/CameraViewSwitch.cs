@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 // Two camera views: the fixed isometric one and a first-person one. Adds itself to the Main Camera
 // when Play starts (no scene change needed). V switches between them.
@@ -34,6 +35,19 @@ public class CameraViewSwitch : MonoBehaviour
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoAdd()
+    {
+        // Also after every later scene load (the level is reloaded when the player retries).
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        AddToMainCamera();
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        AddToMainCamera();
+    }
+
+    static void AddToMainCamera()
     {
         Camera main = Camera.main;
         if (main != null && main.GetComponent<CameraViewSwitch>() == null)
