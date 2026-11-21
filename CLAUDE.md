@@ -102,8 +102,8 @@ Mantener todo simple: sin arrastrar, cantidades ni menús.
 
 ## 5. Estado actual del prototipo
 
-Última revisión: monstruo completo (etapas 1 a 8), nov 2026. Rama de
-trabajo `feat/monster-ai` (sale de `develop`).
+Última revisión: monstruo completo y verificado (etapas 1 a 8), nov 2026.
+Rama de trabajo `feat/monster-ai` (sale de `develop`), lista para unir.
 
 ### 5.1 Cómo se trabaja en Unity
 
@@ -183,17 +183,16 @@ Prueba: patrulla (lugares distintos, atascos, rutas), sentidos (tiempo en
 notar al jugador por distancia, linterna, espalda, escondido y 8 lugares tras
 paredes/puertas), persecución > búsqueda > patrulla, escondites (encuentra al
 que vio entrar, en los 4 escondites, y no al que no vio entrar) y una huida
-corriendo. Último informe: 34 correctas y 0 fallos. La ducha fallaba (el
-monstruo vio entrar al jugador pero no la abría): se corrigió en
-`MonsterBrain` (va primero al escondite que vio, no se rinde sin abrirlo
-hasta +45 s, y lo abre desde un punto alcanzable de delante o de los lados,
-no el punto más cercano del NavMesh). La prueba de escondites ahora sale
-siempre desde el punto más lejano por el camino real (peor caso).
+corriendo. **Informe final: 34 correctas, 0 avisos y 0 fallos.** Los 4
+escondites se encuentran saliendo siempre del punto más lejano por el camino
+real (ducha 17.5 s, armarios 7.7-11.5 s), y no se encuentra al que no se vio
+entrar. La ducha fallaba porque el punto del NavMesh más cercano a su centro
+es una isla inalcanzable: `MonsterBrain` ahora va primero al escondite que
+vio entrar, no se rinde sin abrirlo (hasta +45 s) y lo abre desde un punto
+alcanzable de delante o de los lados (`FindApproach`).
 
 ### 5.5 Pendiente
 
--   Una última ejecución de las pruebas con el peor caso de los escondites
-    (el monstruo sale del punto más lejano por el camino real).
 -   Puerta de salida de la casa (entrada, `z = -6`) que solo abre con la
     llave; aviso al soltar/usar la llave.
 -   Transición al nivel 2 y niveles 2 y 3 (fusibles, generador, componentes,
@@ -208,6 +207,8 @@ siempre desde el punto más lejano por el camino real (peor caso).
 -   La escena `Level1_House` está en Build Settings (hace falta para
     Reintentar y para exportar).
 -   Guardar la escena (Ctrl+S) tras cada menú de Setup: añaden objetos.
+-   El aviso de Unity «Could not obtain organization details...» es de
+    red/licencia y no afecta al proyecto.
 -   Si un script nuevo no aparece en Unity (error `type ... could not be
     found`), usar Assets > Refresh o reimportar el script.
 
@@ -294,8 +295,8 @@ Actualizar esta lista al terminar cada paso.
     ventanas, escondites y casa a escala.
 2.  [hecho] Monstruo completo: modelo, navegación, cerebro, sentidos,
     persecución y búsqueda, escondites, captura y reintento, sonidos y sustos.
-3.  [casi hecho] Pruebas de comportamiento: 34 correctas; falta una última
-    ejecución con el peor caso de los escondites.
+3.  [hecho] Pruebas de comportamiento: 34 correctas, 0 fallos. Unir
+    `feat/monster-ai` a `develop` con un Pull Request.
 4.  Puerta de salida con llave y final del nivel 1.
 5.  Pausa.
 6.  Nivel 2 (el sótano) y nivel 3 (el bosque), reutilizando los sistemas.
