@@ -18,6 +18,7 @@ public class PlayerFootsteps : MonoBehaviour
 
     private CharacterController controller;
     private PlayerRun run;
+    private PlayerCrouch crouch;
     private AudioSource source;
     private float timer;
 
@@ -25,6 +26,7 @@ public class PlayerFootsteps : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         run = GetComponent<PlayerRun>();
+        crouch = GetComponent<PlayerCrouch>();
 
         source = gameObject.AddComponent<AudioSource>();
         source.spatialBlend = 0f;
@@ -48,8 +50,10 @@ public class PlayerFootsteps : MonoBehaviour
         if (timer > 0f) return;
 
         bool running = run != null && run.IsRunning;
+        bool crouching = crouch != null && crouch.IsCrouching;
         source.pitch = Random.Range(0.92f, 1.08f);
-        source.PlayOneShot(ProceduralSounds.PlayerStep(Random.Range(0, 2)), (running ? runVolume : walkVolume) * masterVolume);
-        timer = running ? runInterval : walkInterval;
+        source.PlayOneShot(ProceduralSounds.PlayerStep(Random.Range(0, 2)),
+                           (running ? runVolume : walkVolume) * masterVolume * (crouching ? 0.35f : 1f));
+        timer = running ? runInterval : walkInterval * (crouching ? 1.5f : 1f);
     }
 }

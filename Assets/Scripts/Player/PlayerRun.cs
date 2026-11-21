@@ -12,17 +12,21 @@ public class PlayerRun : MonoBehaviour
     public bool IsRunning { get; private set; }
 
     private PlayerMovement movement;
+    private PlayerCrouch crouch;
     private float baseSpeed;
 
     void Start()
     {
         movement = GetComponent<PlayerMovement>();
+        crouch = GetComponent<PlayerCrouch>();
         baseSpeed = movement.speed;
     }
 
     void Update()
     {
-        bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        // Crouching wins: nobody runs while crouched.
+        bool crouching = crouch != null && crouch.WantsToCrouch;
+        bool shift = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && !crouching;
         bool moving = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.D);
 
         IsRunning = shift && moving;
