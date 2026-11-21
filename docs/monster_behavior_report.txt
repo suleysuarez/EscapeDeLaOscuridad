@@ -3,43 +3,50 @@
 Patrol points: 13, hiding places: 4, doors: 3
 
 --- 1. Patrol (240 s) ---
-Visited 16 stops, 10 different places of 13. Route: Salon_Entrada > Pasillo_Sur > Bano > Salon_Centro > Pasillo_Sur > Cocina > Comedor > Cocina_Este > Pasillo_Sur > Salon_Entrada > Pasillo_Sur > Dormitorio > Comedor > Bano > Dormitorio_Fondo > Pasillo_Norte
-Times stuck: 0. Doors it opened: 3 of 3. Repeated 3-place sequences: 0
+Visited 15 stops, 10 different places of 13. Route: Pasillo_Norte > Cocina_Este > Cocina > Salon_Oeste > Estudio > Salon_Entrada > Pasillo_Sur > Salon_Centro > Pasillo_Sur > Dormitorio_Fondo > Salon_Norte > Pasillo_Norte > Estudio > Salon_Centro > Cocina
+Times stuck: 0. Doors it opened: 2 of 3. Repeated 3-place sequences: 0
   [ok]   Patrol covers the house: 10 different places in 240 s (expected 8 or more).
   [ok]   Patrol does not get stuck: 0 time(s) (expected 0).
   [ok]   Patrol route changes: 0 repeated 3-place sequence(s) (expected 1 or fewer).
 
 --- 2. Senses: time to notice a player who stands still, in front of the monster ---
-  [ok]   dark, 4 m in front: noticed in 3,3 s (expected within 4 s)
-  [ok]   dark, 8 m in front: noticed in 6,7 s (expected within 12 s)
-  [ok]   dark, 10 m in front (near its limit of 12 m): noticed in 13,4 s (expected within 30 s)
+  [ok]   dark, 4 m in front: noticed in 3,4 s (expected within 4 s)
+  [ok]   dark, 8 m in front: noticed in 6,8 s (expected within 12 s)
+  [ok]   dark, 10 m in front (near its limit of 12 m): noticed in 13,3 s (expected within 30 s)
   [ok]   dark, 16 m in front (too far in the dark): NOT noticed in 30 s (awareness reached 0,00) (expected: never)
   [ok]   flashlight, 8 m in front: noticed in 2,4 s (expected within 8 s)
-  [ok]   flashlight, 16 m in front: noticed in 4,7 s (expected within 20 s)
+  [ok]   flashlight, 16 m in front: noticed in 4,6 s (expected within 20 s)
   [ok]   flashlight, 20 m in front (near its limit of 24 m): noticed in 9,6 s (expected within 30 s)
   [ok]   flashlight, 32 m in front (too far): NOT noticed in 30 s (awareness reached 0,00) (expected: never)
   [ok]   dark, 8 m BEHIND it: NOT noticed in 30 s (awareness reached 0,00) (expected: never)
-  [ok]   dark, 3 m behind it (it feels him): noticed in 0,9 s (expected within 4 s)
-  [ok]   dark, 5 m in front but HIDDEN: NOT noticed in 30 s (awareness reached 0,41) (expected: never)
-      diagnosis: rays [y0,2: Wall_Wing_Divider_Left_1 at 4,7 m] [y1,0: Wall_Wing_Divider_Left_1 at 4,5 m] [y1,8: Wall_Wing_Divider_Left_1 at 4,4 m]  | noises that reached it: 0 | sees the player at the end: False | monster at (-14.00, 0.05, 12.00), player at (-17.00, 1.00, 17.20) | distance 6,0
-  [ok]   dark, 6 m away but behind a real WALL or door: NOT noticed in 30 s (awareness reached 0,00) (expected: never)
+  [ok]   dark, 3 m behind it (it feels him): noticed in 0,8 s (expected within 4 s)
+  [ok]   dark, 5 m in front but HIDDEN: NOT noticed in 30 s (awareness reached 0,39) (expected: never)
+  [ok]   dark, 6 m away but behind a real WALL or door (spot 1 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
+  [ok]   dark, 6 m away but behind a real WALL or door (spot 2 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
+  [ok]   dark, 6 m away but behind a real WALL or door (spot 3 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
+  [FAIL] dark, 6 m away but behind a real WALL or door (spot 4 of 8): noticed in 6,7 s (expected: never)
+      diagnosis: rays [y0,2: Player at 6,3 m = PLAYER] [y1,0: Player at 5,9 m = PLAYER] [y1,8: Leaf at 5,9 m]  | noises that reached it: 0 | sees the player at the end: True | monster at (-1.00, 0.05, 18.00), player at (-4.00, 1.00, 23.20) | distance 6,0
+  [ok]   dark, 6 m away but behind a real WALL or door (spot 5 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
+  [ok]   dark, 6 m away but behind a real WALL or door (spot 6 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
+  [ok]   dark, 6 m away but behind a real WALL or door (spot 7 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
+  [ok]   dark, 6 m away but behind a real WALL or door (spot 8 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
 
 --- 3. Chase -> search -> patrol ---
-State changes: Patrol@0.0s  Chase@0.1s  Search@3.7s  Patrol@16.3s
+State changes: Patrol@0.0s  Chase@0.1s  Search@3.8s  Patrol@21.2s
   [ok]   It starts the chase when it sees the player.
-  [ok]   It starts to search after losing him (3,6 s after the chase began; expected about 2.5 s after the last sighting).
-  [ok]   It gives up and goes back to patrol after searching 12,6 s (expected 10 to 24 s).
-  [ok]   Search duration 12,6 s is within the expected 8 to 26 s.
+  [ok]   It starts to search after losing him (3,7 s after the chase began; expected about 2.5 s after the last sighting).
+  [ok]   It gives up and goes back to patrol after searching 17,4 s (expected 10 to 24 s).
+  [ok]   Search duration 17,4 s is within the expected 8 to 26 s.
 
 --- 4. Hiding ---
-  [ok]   It FINDS a player it saw go in after 10,1 s.
-  [ok]   It does NOT find a player it did not see go in (he hid 50 m away from where it lost him) - 50 s without finding him.
+  [ok]   It FINDS a player it saw go in after 13,5 s.
+  [ok]   It does NOT find a player it did not see go in (he hid 38 m away from where it lost him) - 50 s without finding him.
 
 --- 5. Escape: the player runs, the monster starts 8 m behind ---
-Run of 53 m at 5,4 m/s; monster chase speed 5,6 m/s. Gap every 2 s: 9,8 9,1 8,6 8,3 8,2 
+Run of 53 m at 5,4 m/s; monster chase speed 5,6 m/s. Gap every 2 s: 9,8 9,0 8,6 8,2 8,1 
 Result: reached the goal after 9,5 s without being caught. Smallest gap: 7,8 m. State changes: Chase@0.1s
   [ok]   A straight run is not hopeless: not caught.
   [ok]   The monster really chases: smallest gap 7,8 m (a gap that stays at 8 m would mean it does not chase).
   [ok]   The monster is at least as fast as the running player (5,6 vs 5,4 m/s).
 
-SUMMARY: 24 ok, 0 warnings, 0 failures.
+SUMMARY: 30 ok, 0 warnings, 1 failures.

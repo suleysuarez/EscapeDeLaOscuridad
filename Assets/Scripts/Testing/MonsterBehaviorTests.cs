@@ -626,6 +626,10 @@ public class MonsterBehaviorTests : MonoBehaviour
         NavMeshHit hit;
         if (!NavMesh.SamplePosition(candidate, out hit, 0.6f, NavMesh.AllAreas)) return false;
 
+        // The player must stand where a player really can: not inside a closed door or a wall (the door
+        // doorways are part of the NavMesh, but the closed leaf is solid).
+        if (!FreeForPlayer(hit.position)) return false;
+
         bool blocked = Physics.Linecast(monsterPos + Vector3.up * 2.9f, new Vector3(hit.position.x, 1f, hit.position.z),
                                         ~0, QueryTriggerInteraction.Ignore);
 
@@ -635,6 +639,21 @@ public class MonsterBehaviorTests : MonoBehaviour
         else if (blocked) return false;
 
         playerPos = new Vector3(hit.position.x, 0f, hit.position.z);
+        return true;
+    }
+
+    // Is there room for the player's body (a capsule of radius 0.5) at this point?
+    static bool FreeForPlayer(Vector3 ground)
+    {
+        Vector3 bottom = new Vector3(ground.x, 0.5f, ground.z);
+        Vector3 top = new Vector3(ground.x, 1.5f, ground.z);
+
+        foreach (Collider c in Physics.OverlapCapsule(bottom, top, 0.5f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (c.GetComponentInParent<MonsterBrain>() != null || c.GetComponentInParent<PlayerMovement>() != null) continue;
+            return false;
+        }
+
         return true;
     }
 
