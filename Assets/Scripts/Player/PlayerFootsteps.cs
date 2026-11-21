@@ -17,6 +17,7 @@ public class PlayerFootsteps : MonoBehaviour
     public float runVolume = 0.45f;
 
     private CharacterController controller;
+    private PlayerMotion motion;
     private PlayerRun run;
     private PlayerCrouch crouch;
     private AudioSource source;
@@ -25,6 +26,7 @@ public class PlayerFootsteps : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
+        motion = PlayerMotion.Of(gameObject);
         run = GetComponent<PlayerRun>();
         crouch = GetComponent<PlayerCrouch>();
 
@@ -37,10 +39,7 @@ public class PlayerFootsteps : MonoBehaviour
     {
         if (!controller.enabled || PlayerStatus.IsHidden || CaptureSequence.InProgress) return;
 
-        Vector3 flat = controller.velocity;
-        flat.y = 0f;
-
-        if (flat.magnitude < 0.5f)
+        if (motion.Speed < 0.5f)
         {
             timer = 0.05f; // the first step sounds right away
             return;

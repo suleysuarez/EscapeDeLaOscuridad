@@ -43,6 +43,7 @@ public class PlayerAnimator : MonoBehaviour
     public string flashlightItem = "Linterna";
 
     private CharacterController controller;
+    private PlayerMotion motion;
     private PlayerRun run;
     private PlayerCrouch crouch;
     private PlayerItems items;
@@ -85,6 +86,7 @@ public class PlayerAnimator : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
+        motion = PlayerMotion.Of(gameObject);
         run = GetComponent<PlayerRun>();
         crouch = GetComponent<PlayerCrouch>();
         items = GetComponent<PlayerItems>();
@@ -143,9 +145,9 @@ public class PlayerAnimator : MonoBehaviour
         poseTime += dt;
 
         // What is the player doing?
-        Vector3 flat = controller != null && controller.enabled ? controller.velocity : Vector3.zero;
-        flat.y = 0f;
-        speedSmooth = Mathf.Lerp(speedSmooth, flat.magnitude, 1f - Mathf.Exp(-10f * dt));
+        // The REAL speed (CharacterController.velocity only shows the gravity move, see PlayerMotion).
+        float realSpeed = motion != null && controller != null && controller.enabled ? motion.Speed : 0f;
+        speedSmooth = Mathf.Lerp(speedSmooth, realSpeed, 1f - Mathf.Exp(-10f * dt));
 
         bool running = run != null && run.IsRunning;
         bool crouching = crouch != null && crouch.IsCrouching;

@@ -21,24 +21,21 @@ public class PlayerNoise : MonoBehaviour
     [Range(0.05f, 1f)] public float crouchRadiusFactor = 0.3f;
     [Range(0.05f, 1f)] public float crouchLoudnessFactor = 0.5f;
 
-    private CharacterController controller;
+    private PlayerMotion motion;
     private PlayerRun run;
     private PlayerCrouch crouch;
     private float timer;
 
     void Start()
     {
-        controller = GetComponent<CharacterController>();
+        motion = PlayerMotion.Of(gameObject);
         run = GetComponent<PlayerRun>();
         crouch = GetComponent<PlayerCrouch>();
     }
 
     void Update()
     {
-        Vector3 flat = controller.velocity;
-        flat.y = 0f;
-
-        if (flat.magnitude < 0.5f)
+        if (motion.Speed < 0.5f)
         {
             timer = 0f; // standing still: no noise, and the next step is heard at once
             return;

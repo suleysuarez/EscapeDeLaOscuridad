@@ -55,6 +55,7 @@ public class MonsterSenses : MonoBehaviour
     private CharacterController playerController;
     private PlayerRun playerRun;
     private PlayerCrouch playerCrouch;
+    private PlayerMotion playerMotion;
     private Light flashlight;
 
     private float tickTimer;
@@ -72,6 +73,7 @@ public class MonsterSenses : MonoBehaviour
             playerController = movement.GetComponent<CharacterController>();
             playerRun = movement.GetComponent<PlayerRun>();
             playerCrouch = movement.GetComponent<PlayerCrouch>();
+            playerMotion = PlayerMotion.Of(movement.gameObject);
             flashlight = movement.GetComponentInChildren<Light>(true);
         }
     }
@@ -119,7 +121,7 @@ public class MonsterSenses : MonoBehaviour
 
         bool lit = flashlight != null && flashlight.enabled;
         bool running = playerRun != null && playerRun.IsRunning;
-        bool moving = playerController != null && playerController.velocity.sqrMagnitude > 0.25f;
+        bool moving = playerMotion != null && playerMotion.Speed > 0.5f;   // the REAL speed (see PlayerMotion)
         bool hidden = PlayerStatus.IsHidden;
         bool crouching = playerCrouch != null && playerCrouch.IsCrouching;
 
