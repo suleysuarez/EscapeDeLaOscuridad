@@ -244,7 +244,6 @@ GameObject:
   - component: {fileID: 239208586}
   - component: {fileID: 239208589}
   - component: {fileID: 239208590}
-  - component: {fileID: 239208591}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -364,18 +363,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   speed: 4
   gravity: -9.81
---- !u!114 &239208591
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 239208584}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f188a386e03dc9a4093e26303cdd0e29, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FlashlightController
 --- !u!1 &363255926
 GameObject:
   m_ObjectHideFlags: 0
