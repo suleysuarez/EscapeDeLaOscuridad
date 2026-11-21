@@ -433,41 +433,52 @@ public class MonsterBehaviorTests : MonoBehaviour
         senses.enabled = false;
         brain.enabled = true;
 
-        Transform spot = hideSpots[0];
+        // ---- A: the monster saw him go in. Every hiding place is tried. ----
+        float t;
 
-        // ---- A: the monster saw him go in ----
-        MonsterPatrolPoint startA = PointAtDistance(spot.position, 12f, 26f);
-        Vector3 seenAt = Snap(spot.position + spot.forward * 4f);
-
-        if (startA == null) { report.AppendLine("  [n/a] no patrol point 12-26 m from the first hiding place."); yield break; }
-
-        PlayerStatus.IsHidden = false;
-        PlaceMonster(startA.transform.position, 0f);
-        brain.ResetToPatrol();
-        Teleport(seenAt);
-
-        BeginStateLog();
-        float t = 0f;
-        while (t < 1f) { yield return null; t += Time.deltaTime; brain.ReportPlayerSeen(movement.transform.position); }
-
-        // He ducks into the hiding place and the monster saw it.
-        PlayerStatus.IsHidden = true;
-        PlayerStatus.HideSpotPosition = spot.position;
-        PlayerStatus.MonsterSawEntering = true;
-        Teleport(spot.position);
-
-        float captureTime = -1f;
-        t = 0f;
-        while (t < 60f)
+        for (int h = 0; h < hideSpots.Length; h++)
         {
-            yield return null;
-            t += Time.deltaTime;
-            if (brain.State == MonsterBrain.MonsterState.Capture) { captureTime = t; break; }
+            Transform hs = hideSpots[h];
+            MonsterPatrolPoint startA = PointAtDistance(hs.position, 12f, 26f);
+            Vector3 seenAt = Snap(hs.position + hs.forward * 4f);
+
+            if (startA == null) { report.AppendLine("  [n/a] " + hs.name + ": no patrol point 12-26 m away."); continue; }
+
+            PlayerStatus.IsHidden = false;
+            PlayerStatus.MonsterSawEntering = false;
+            PlaceMonster(startA.transform.position, 0f);
+            brain.ResetToPatrol();
+            Teleport(seenAt);
+
+            BeginStateLog();
+            t = 0f;
+            while (t < 1f) { yield return null; t += Time.deltaTime; brain.ReportPlayerSeen(movement.transform.position); }
+
+            // He ducks into the hiding place and the monster saw it.
+            PlayerStatus.IsHidden = true;
+            PlayerStatus.HideSpotPosition = hs.position;
+            PlayerStatus.MonsterSawEntering = true;
+            Teleport(hs.position);
+
+            float captureTime = -1f;
+            t = 0f;
+            while (t < 60f)
+            {
+                yield return null;
+                t += Time.deltaTime;
+                if (brain.State == MonsterBrain.MonsterState.Capture) { captureTime = t; break; }
+            }
+
+            EndStateLog();
+
+            string where = hs.name + " (the monster started at " + startA.name + ", " + Mathf.RoundToInt(Flat(startA.transform.position, hs.position))
+                           + " m away; he was last seen " + Mathf.RoundToInt(Flat(seenAt, hs.position)) + " m from it)";
+
+            if (captureTime >= 0f) Judge(true, false, "It FINDS a player it saw go into " + where + " after " + captureTime.ToString("0.0") + " s.");
+            else Judge(false, false, "It did NOT find a player it saw go into " + where + " in 60 s. States: " + string.Join(" ", stateLog));
         }
 
-        EndStateLog();
-        Judge(captureTime >= 0f, false, "It FINDS a player it saw go in" + (captureTime >= 0f
-            ? " after " + captureTime.ToString("0.0") + " s." : " - it did not find him in 60 s."));
+        Transform spot = hideSpots[0];
 
         // ---- B: the monster did not see him go in ----
         brain.ResetToPatrol();
