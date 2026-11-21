@@ -85,6 +85,7 @@ public class PlayerItems : MonoBehaviour
         }
 
         Remove(itemName);
+        NoiseSystem.Make(transform.position, 0.5f, 8f); // an item hitting the floor is heard
 
         entry.pickupObject.transform.position = FindDropPosition();
         entry.pickupObject.transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y + 90f, 0f);
