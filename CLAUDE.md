@@ -161,6 +161,20 @@ Pendiente de probar:
     ajustes globales. Velocidades: caminar 2.4, correr 5.6 (jugador 4).
     `Door` ahora tiene `IsOpen`, `SetOpen` y `ClosedCenter`. Volver a
     ejecutar el menú si cambian muebles o paredes.
+-   **Monstruo, etapa 3 — máquina de estados (rama `feat/monster-ai`):**
+    `Tools > Escape > Setup Monster Brain` (`SetupMonsterBrain.cs`) crea los
+    puntos de patrulla (`MonsterPatrol`, componente `MonsterPatrolPoint`)
+    sobre el NavMesh, añade `MonsterBrain` al `Monster` (quita la prueba
+    temporal `MonsterNavTest`, ya eliminada) y verifica que cada punto es
+    alcanzable. `MonsterBrain` (en `Assets/Scripts/Enemy/`) es la FSM:
+    Patrol (puntos al azar, prefiere los menos visitados, pausas y
+    «observar»), Investigate (reacciona, va al ruido, mira alrededor),
+    Chase (corre, repath cada 0.25 s, pasa a Search si pierde al jugador
+    2.5 s), Search (última posición conocida + puntos cercanos) y Capture
+    (evento estático `MonsterBrain.Captured`; `releaseAfterCapture` lo suelta
+    hasta la etapa 6). Los sentidos (etapa 4) lo alimentan con
+    `ReportPlayerSeen(pos)` y `HearNoise(pos, volumen)`. Teclas de prueba solo
+    en el Editor: N = ruido junto al jugador, C = «ver» al jugador.
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el
