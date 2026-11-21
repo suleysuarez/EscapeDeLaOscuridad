@@ -180,8 +180,7 @@ public static class BuildLevel1House
         Box("Porch_Column_Left", parent, new Vector3(-3.2f, 1.5f, -8.8f), new Vector3(0.3f, 2.6f, 0.3f), trim, true, true);
         Box("Porch_Column_Right", parent, new Vector3(3.2f, 1.5f, -8.8f), new Vector3(0.3f, 2.6f, 0.3f), trim, true, true);
 
-        GameObject roof = Box("Porch_Roof", parent, new Vector3(0f, 3.15f, -7.7f), new Vector3(8f, 0.15f, 3.6f), roofMat, true, true);
-        roof.transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+        // No porch roof: it was visible from the camera and the user asked to remove it.
     }
 
     // ---------- Helpers ----------

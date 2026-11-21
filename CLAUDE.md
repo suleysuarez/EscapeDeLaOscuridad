@@ -75,6 +75,8 @@ hace falta, `NavMeshAgent`. No se requiere machine learning.
 -   `Shift`: correr.
 -   `E`: interactuar y entrar/salir de escondites.
 -   `F`: encender/apagar linterna.
+-   `1`-`9` o rueda del ratón: elegir objeto de la barra.
+-   `G`: botar el objeto seleccionado (se vuelve a recoger con `E`).
 -   Linterna del nivel 1: batería ilimitada.
 -   Llave: abre la salida del nivel 1.
 -   Tres fusibles: activan el generador del nivel 2.
@@ -86,39 +88,95 @@ hace falta, `NavMeshAgent`. No se requiere machine learning.
 
 No implementar combate, armas ni inventario complejo.
 
+Decisiones del usuario sobre objetos (sustituyen la restricción anterior
+solo en estos puntos): barra simple de objetos recogidos en la parte
+inferior de la pantalla (`PlayerItems`); la llave aparece en un punto
+aleatorio entre varios (estudio, dormitorio, cocina); y se quiere poder
+**botar y volver a recoger la linterna**, pero se deja para el final.
+Mantener todo simple: sin arrastrar, cantidades ni menús.
+
 ## 5. Estado actual del prototipo
 
-Este estado proviene de lo que el usuario ha reportado; no se ha
-inspeccionado directamente el proyecto. Verifica los archivos y la
-escena reales antes de hacer cambios.
+Última revisión: inspección directa del proyecto (nov 2026).
 
--   Se creó una escena para el primer nivel, aparentemente llamada
-    `Level1_House` (confirmar en Unity).
--   Existe un suelo `Floor` y cuatro paredes construidas con cubos:
-    `Wall_Back`, `Wall_Front`, `Wall_Left`, `Wall_Right`.
--   El jugador provisional es una cápsula llamada `Player`.
--   Se agregó `Character Controller`.
--   El script `PlayerMovement` permite moverse con WASD. El usuario
-    confirmó que funciona.
--   Se creó `CameraFollow`, asignado a `Main Camera`; la cámara sigue al
-    jugador. El usuario confirmó que funciona.
--   Se creó `Flashlight` como hijo de `Player`, con una luz `Spot`.
--   Configuración aproximada de la luz: Range 12, Intensity 4, Outer
-    Spot Angle 55, sin sombras.
--   Se creó `FlashlightController` para alternar la luz con `F`.
--   Hubo errores `CS0101` y `CS0111` por declaraciones duplicadas de
-    `FlashlightController`. El usuario localizó dos coincidencias y
-    eliminó un archivo duplicado. Después informó que la búsqueda
-    mostraba una sola coincidencia.
--   El usuario sigue reportando que `F` no funciona. La luz solo se
-    enciende/apaga manualmente desde el checkbox del componente `Light`,
-    y el checkbox se desmarca al iniciar Play.
--   Se intentó renombrar un archivo que el usuario escribió como
-    `Flashligth`; la ortografía correcta es `Flashlight`. Verifica que
-    el archivo y la clase coincidan exactamente como
-    `FlashlightController`.
--   No considerar resuelta la linterna hasta probarla en Play Mode y
-    observar iluminación real en la ventana Game.
+Hecho y funcionando (probado por el usuario):
+
+-   Escena `Level1_House`: casa en forma de L con paredes, puertas,
+    muebles (modelos Kenney), texturas procedurales y decoración.
+-   Iluminación nocturna oscura con sombras en la linterna.
+-   Jugador provisional (cápsula `Player`) con `PlayerMovement`: WASD
+    relativo a la cámara y giro hacia la dirección de movimiento.
+-   Cámara a 45° (`CameraFollow`).
+-   Interacción con `E`: `Interactable` + `PlayerInteractor`. El aviso
+    «[E] texto» flota sobre el objeto y ejecuta un `UnityEvent`.
+-   Barra de objetos: `PlayerItems` (en `Player`: `Add`, `Remove`, `Has`).
+    Iconos en `Assets/UI/Icons/`; lista `Icons` con nombre, textura y
+    `Pickup Object`. Selección con `1`-`9`/rueda, `G` suelta el objeto
+    seleccionado.
+-   Linterna recogible: `FlashlightController` (en el hijo `Flashlight`
+    de `Player`) permite `F` solo si `PlayerItems.Has("Linterna")`.
+    `Flashlight_Pickup` con modelo de cilindros
+    (`Tools > Escape > Build Flashlight Pickup Model`), ya en la mesa de
+    centro del salón.
+-   Escala de la casa: `Tools > Escape > Scale House World` agrupa
+    `House`, `Furniture`, `Decor` y `Ground` bajo `World` (escala 2.0,
+    constante `WorldScale`). OJO: los scripts `BuildLevel1*` asumen
+    escala 1 y buscan `House`/`Furniture` en la raíz; no ejecutarlos de
+    nuevo sin revisar.
+-   `WallOcclusion` (ocultar paredes al acercarse) apagado por petición
+    del usuario: casilla desmarcada en `Main Camera`.
+-   Llave: `Tools > Escape > Build Key Pickup (Study)` crea `Key_Pickup`
+    (modelo y eventos). Sirve también como objeto que reaparece al botar
+    la llave.
+
+Pendiente de probar:
+
+-   **Dos vistas de cámara (permanente, a petición del usuario):**
+    `CameraViewSwitch.cs` (en `Assets/Scripts/Camera/`) se añade solo a
+    `Main Camera` al pulsar Play. `V` alterna entre primera persona
+    (ratón para mirar, cápsula oculta, linterna hacia donde se mira) y la
+    cámara isométrica fija, que se restaura igual. Arranca en primera
+    persona (`Start In First Person`). La cámara isométrica sigue siendo
+    la base del diseño del juego.
+-   **Techo del porche eliminado:** `Tools > Escape > Remove Porch Roof`
+    borra `Porch_Roof`; `BuildLevel1House.cs` ya no lo crea.
+-   **Ventanas:** brillo azul más fuerte en el cristal y dos ventanas
+    nuevas en la pared norte del salón (`Build Window Moonlight`).
+-   **Luz de luna en las ventanas:** `Tools > Escape > Build Window
+    Moonlight` añade a cada `Window` una luz Spot azul tenue sin sombras
+    (hijo `Moonlight`) y más brillo en el cristal. Si se reconstruye el
+    Decor, volver a ejecutarlo. Cuidado con el límite de luces por objeto
+    de URP (hay lámparas, TV y linterna además).
+-   **Puertas interiores:** `Tools > Escape > Build Interior Doors` crea
+    `Door_Bedroom`, `Door_Study` y `Door_Bathroom` en el grupo `Doors`
+    (script `Door` + `Interactable`, `E` abre/cierra, hoja con colisión).
+    Los huecos del pasillo y la cocina siguen abiertos; la entrada se
+    reserva para la puerta de salida con llave.
+
+-   **Paredes de casa de muñecas:** `Tools > Escape > Apply Wall Height
+    (Dollhouse)` (`ApplyWallCutaway.cs`) dibuja bajas (0.5 de 3, ~1 m
+    reales) solo las paredes sur (`Wall_Front_*`) y oeste (`Wall_West_*`);
+    las interiores y las del norte/este quedan completas (el usuario
+    probó bajarlas todas y prefirió dejarlas como estaban). La pared
+    completa sigue como sombra invisible y mantiene su colisión. Se
+    ocultan solo los dinteles de paredes bajas y se apagan las ventanas
+    sobre paredes bajas (las demás se encienden). Para bajar más paredes,
+    añadir su prefijo a `LowWallPrefixes`.
+-   **Llave aleatoria en muebles:** `Tools > Escape > Setup Random Key
+    Containers` añade `Interactable` + `KeyContainer` a nevera, cajones y
+    armarios (no a los `HideSpot_*`, reservados para esconderse) y crea
+    `KeySpawner`. Al empezar, elige un mueble al azar. `E` abre y cierra
+    el mueble (`OpenablePart` anima las piezas `door*`/`drawer*` del
+    modelo: puertas giran sobre su borde exterior, cajones se deslizan);
+    la primera vez que se abre se descubre si tiene la llave, que pasa
+    directo a la barra (`PlayerInteractor.ShowMessage` muestra «No hay
+    nada aquí»). Volver a ejecutar el menú tras cambios en los muebles.
+-   Llave más grande (`PickupScale` = 5), aviso sobre el objeto y soltar
+    objetos con selección.
+
+Pendiente de hacer: puerta de salida, llave aleatoria, criatura,
+captura/reintento, pausa, niveles 2 y 3, modelo Low Poly del protagonista
+(la cápsula basta por ahora).
 
 ## 6. Estructura prevista
 
@@ -192,25 +250,20 @@ cuando haga falta.
 
 ## 10. Próximas prioridades
 
-Orden recomendado, verificando primero el estado real:
+Actualizar esta lista al terminar cada paso.
 
-1.  Revisar Console y dejar el proyecto sin errores de compilación.
-2.  Revisar `FlashlightController.cs`, confirmar que solo exista una
-    clase y que la referencia `Light` apunte al objeto `Flashlight`
-    correcto.
-3.  Resolver y probar el encendido/apagado con `F`. Confirmar que Game
-    tenga el foco y que el sistema de entrada de Unity coincida con el
-    código.
-4.  Confirmar iluminación real en Game, no solo el gizmo del cono en
-    Scene.
-5.  Hacer que el protagonista gire hacia la dirección de movimiento si
-    la linterna debe apuntar hacia delante.
-6.  Mejorar el bloqueout de la casa con puertas, ventanas y elementos
-    básicos.
-7.  Crear interacción sencilla y recoger la llave.
-8.  Incorporar la criatura y su IA básica.
-9.  Implementar captura, reintento y transición de nivel.
+1.  [hecho] Sistema de interacción con `E`.
+2.  [hecho] Linterna como objeto recogible (falta ubicación/modelo final).
+3.  [en curso] Barra de objetos en pantalla (`PlayerItems`).
+4.  [en curso] Llave en el estudio; aparece en la barra al recogerla.
+5.  [en curso] Llave aleatoria escondida en muebles (`KeySpawner`).
+6.  Puerta de salida que solo abre con la llave (entrada, `z = -6`).
+7.  Incorporar la criatura y su IA básica (máquina de estados).
+8.  Implementar captura, reintento y transición de nivel.
+9.  Pausa.
 10. Reutilizar sistemas en los niveles 2 y 3.
+11. [en curso] Botar y recoger la linterna (adelantado por el usuario).
+12. Modelo Low Poly del protagonista y la criatura.
 
 No avanzar a nuevas mecánicas mientras existan errores de compilación o
 el sistema actual no esté probado.

@@ -1,0 +1,48 @@
+using UnityEngine;
+
+// A hinged door. Put it on the pivot object (placed on the hinge) together with an Interactable
+// whose On Interact calls Toggle(). The door leaf is a child with a collider, so it blocks
+// the player and the light while closed.
+public class Door : MonoBehaviour
+{
+    [Tooltip("Degrees the door turns around Y when opened. Negative turns the other way.")]
+    public float openAngle = 90f;
+    public float speed = 180f; // degrees per second
+
+    public string openPrompt = "Abrir puerta";
+    public string closePrompt = "Cerrar puerta";
+
+    private Quaternion closedRotation;
+    private Quaternion openRotation;
+    private bool isOpen;
+    private Interactable interactable;
+
+    void Start()
+    {
+        closedRotation = transform.localRotation;
+        openRotation = closedRotation * Quaternion.Euler(0f, openAngle, 0f);
+
+        interactable = GetComponent<Interactable>();
+        UpdatePrompt();
+    }
+
+    public void Toggle()
+    {
+        isOpen = !isOpen;
+        UpdatePrompt();
+    }
+
+    void Update()
+    {
+        Quaternion target = isOpen ? openRotation : closedRotation;
+        transform.localRotation = Quaternion.RotateTowards(transform.localRotation, target, speed * Time.deltaTime);
+    }
+
+    void UpdatePrompt()
+    {
+        if (interactable != null)
+        {
+            interactable.promptText = isOpen ? closePrompt : openPrompt;
+        }
+    }
+}
