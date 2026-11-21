@@ -439,7 +439,7 @@ public class MonsterBehaviorTests : MonoBehaviour
         for (int h = 0; h < hideSpots.Length; h++)
         {
             Transform hs = hideSpots[h];
-            MonsterPatrolPoint startA = FarthestByRoute(hs.position, 12f, 26f);
+            MonsterPatrolPoint startA = FarthestByRoute(hs, 12f, 26f);
             Vector3 seenAt = Snap(hs.position + hs.forward * 4f);
 
             if (startA == null) { report.AppendLine("  [n/a] " + hs.name + ": no patrol point 12-26 m away."); continue; }
@@ -790,30 +790,49 @@ public class MonsterBehaviorTests : MonoBehaviour
         return NavMesh.SamplePosition(p, out hit, 6f, NavMesh.AllAreas) ? hit.position : p;
     }
 
-    // Among the patrol points whose straight distance to 'target' is between min and max, the one whose WALKING route
-    // is the longest (the worst start for a monster that has to get there in time). Always the same one.
-    MonsterPatrolPoint FarthestByRoute(Vector3 target, float min, float max)
+    // Among the patrol points whose straight distance to a hiding place is between min and max, the one whose WALKING
+    // route to it is the longest (the worst start for a monster that has to get there in time). Always the same one.
+    // The route goes to a point in front of (or beside) the hiding place that can really be reached: the NavMesh point
+    // nearest to the middle of a hiding place may be an island that nobody can walk to (the shower).
+    MonsterPatrolPoint FarthestByRoute(Transform spot, float min, float max)
     {
-        MonsterPatrolPoint best = null;
-        float bestLength = -1f;
-        Vector3 goal = Snap(target);
-
-        foreach (MonsterPatrolPoint p in points)
+        Vector3[] goals =
         {
-            float straight = Flat(p.transform.position, target);
-            if (straight < min || straight > max) continue;
+            spot.position + spot.forward * 3f,
+            spot.position + spot.right * 3f,
+            spot.position - spot.right * 3f,
+            spot.position - spot.forward * 3f,
+            spot.position
+        };
 
-            NavMeshPath path = new NavMeshPath();
-            if (!NavMesh.CalculatePath(Snap(p.transform.position), goal, NavMesh.AllAreas, path)
-                || path.status != NavMeshPathStatus.PathComplete) continue;
+        foreach (Vector3 candidate in goals)
+        {
+            NavMeshHit goalHit;
+            if (!NavMesh.SamplePosition(candidate, out goalHit, 4f, NavMesh.AllAreas)) continue;
+            if (Vector3.Distance(goalHit.position, spot.position) > 6f) continue;
 
-            float length = 0f;
-            for (int i = 0; i < path.corners.Length - 1; i++) length += Vector3.Distance(path.corners[i], path.corners[i + 1]);
+            MonsterPatrolPoint best = null;
+            float bestLength = -1f;
 
-            if (length > bestLength) { bestLength = length; best = p; }
+            foreach (MonsterPatrolPoint p in points)
+            {
+                float straight = Flat(p.transform.position, spot.position);
+                if (straight < min || straight > max) continue;
+
+                NavMeshPath path = new NavMeshPath();
+                if (!NavMesh.CalculatePath(Snap(p.transform.position), goalHit.position, NavMesh.AllAreas, path)
+                    || path.status != NavMeshPathStatus.PathComplete) continue;
+
+                float length = 0f;
+                for (int i = 0; i < path.corners.Length - 1; i++) length += Vector3.Distance(path.corners[i], path.corners[i + 1]);
+
+                if (length > bestLength) { bestLength = length; best = p; }
+            }
+
+            if (best != null) return best; // this goal can be reached from at least one patrol point
         }
 
-        return best;
+        return null;
     }
 
     MonsterPatrolPoint PointAtDistance(Vector3 from, float min, float max)
