@@ -131,6 +131,23 @@ Hecho y funcionando (probado por el usuario):
 
 Pendiente de probar:
 
+-   **Monstruo, etapa 1 (rama `feat/monster-ai`):** modelo orgánico Low
+    Poly (cabeza con ojos negros hundidos y boca abierta, torso con
+    costillas, brazos largos, manos con garras curvas, piernas flexionadas,
+    shorts rasgados, botas) hecho con mallas esculpidas por código.
+    Flujo: `python tools/monster/generate_monster.py` (genera
+    `Assets/Models/Monster/monster_data.json` y 3 texturas
+    `Tex_Monster*.png`; con `--preview archivo.png` dibuja el resultado
+    sin abrir Unity) y luego `Tools > Escape > Build Monster (Model)`
+    (`BuildMonster.cs`) lo monta sobre las articulaciones que mueve
+    `MonsterAnimator` (animación procedural: Idle, Walk, Run, Search,
+    React, Capture; en Play las teclas U, I, O, J, K, L las
+    previsualizan). Tamaño: `ModelScale` = 1.25 (~3.4 m). Referencia en
+    `docs/reference/monster_reference.png`. `LowPolyMonsterCreator.cs`
+    (aportado por el usuario) es un generador alternativo con
+    primitivas, sin rig; no se usa. Scripts en `Assets/Scripts/Enemy/`.
+    Siguiente: NavMesh, máquina de estados, sentidos, persecución,
+    escondites/captura, sonidos y pruebas.
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el
