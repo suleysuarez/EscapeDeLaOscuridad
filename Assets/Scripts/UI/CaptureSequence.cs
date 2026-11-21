@@ -133,17 +133,17 @@ public class CaptureSequence : MonoBehaviour
             PlayerAnimator playerAnimator = movement.GetComponent<PlayerAnimator>();
             if (playerAnimator != null) playerAnimator.PlayCaught();
 
-            Vector3 start = monster.position;
-            Vector3 toPlayer = movement.transform.position - monster.position;
-            toPlayer.y = 0f;
-            float distanceToPlayer = toPlayer.magnitude;
-            Vector3 direction = distanceToPlayer > 0.01f ? toPlayer / distanceToPlayer : -monster.forward;
-            float step = Mathf.Max(0f, distanceToPlayer - 1.1f);
+            Vector3 shotStart = monster.position;
+            Vector3 shotToPlayer = movement.transform.position - monster.position;
+            shotToPlayer.y = 0f;
+            float shotDistance = shotToPlayer.magnitude;
+            Vector3 shotDirection = shotDistance > 0.01f ? shotToPlayer / shotDistance : -monster.forward;
+            float shotStep = Mathf.Max(0f, shotDistance - 1.1f);
 
-            for (float t = 0f; t < caughtShotTime; t += Time.unscaledDeltaTime)
+            for (float shotT = 0f; shotT < caughtShotTime; shotT += Time.unscaledDeltaTime)
             {
-                float e = Mathf.Clamp01(t / caughtShotTime);
-                monster.position = start + direction * step * e * e;
+                float shotE = Mathf.Clamp01(shotT / caughtShotTime);
+                monster.position = shotStart + shotDirection * shotStep * shotE * shotE;
                 yield return null;
             }
         }
