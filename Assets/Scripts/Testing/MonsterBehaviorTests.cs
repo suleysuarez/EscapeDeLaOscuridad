@@ -642,13 +642,14 @@ public class MonsterBehaviorTests : MonoBehaviour
         return true;
     }
 
-    // Is there room for the player's body (a capsule of radius 0.5) at this point?
+    // Is there room for the player's body (a capsule of radius 0.45) at this point? The capsule is lifted
+    // so that it does not touch the floor (its top is exactly at height 0), only walls, doors and furniture.
     static bool FreeForPlayer(Vector3 ground)
     {
-        Vector3 bottom = new Vector3(ground.x, 0.5f, ground.z);
-        Vector3 top = new Vector3(ground.x, 1.5f, ground.z);
+        Vector3 bottom = new Vector3(ground.x, 0.6f, ground.z);
+        Vector3 top = new Vector3(ground.x, 1.4f, ground.z);
 
-        foreach (Collider c in Physics.OverlapCapsule(bottom, top, 0.5f, ~0, QueryTriggerInteraction.Ignore))
+        foreach (Collider c in Physics.OverlapCapsule(bottom, top, 0.45f, ~0, QueryTriggerInteraction.Ignore))
         {
             if (c.GetComponentInParent<MonsterBrain>() != null || c.GetComponentInParent<PlayerMovement>() != null) continue;
             return false;
