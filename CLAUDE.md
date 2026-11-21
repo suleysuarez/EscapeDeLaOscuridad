@@ -146,8 +146,21 @@ Pendiente de probar:
     `docs/reference/monster_reference.png`. `LowPolyMonsterCreator.cs`
     (aportado por el usuario) es un generador alternativo con
     primitivas, sin rig; no se usa. Scripts en `Assets/Scripts/Enemy/`.
-    Siguiente: NavMesh, máquina de estados, sentidos, persecución,
+    Hecho. Siguiente: máquina de estados, sentidos, persecución,
     escondites/captura, sonidos y pruebas.
+-   **Monstruo, etapa 2 — navegación (rama `feat/monster-ai`):**
+    `Tools > Escape > Setup Monster Navigation` (`SetupMonsterNavigation.cs`)
+    hornea un `NavMeshSurface` sobre `World` (colliders físicos; guardado en
+    `Assets/Navigation/`), deja fuera el suelo exterior (`Ground`) y las
+    hojas de las puertas interiores (`NavMeshModifier`), añade al `Monster`
+    `NavMeshAgent` + `MonsterNavigation` (`MoveTo` solo acepta destinos
+    alcanzables, abre las puertas de su camino, detecta atascos y anima
+    caminar/correr/quieto) y la prueba temporal `MonsterNavTest` (vaga por
+    la casa; borrar al tener la máquina de estados) e imprime un informe de
+    alcanzabilidad en la Console. Agente por defecto (Humanoid), sin cambiar
+    ajustes globales. Velocidades: caminar 2.4, correr 5.6 (jugador 4).
+    `Door` ahora tiene `IsOpen`, `SetOpen` y `ClosedCenter`. Volver a
+    ejecutar el menú si cambian muebles o paredes.
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el

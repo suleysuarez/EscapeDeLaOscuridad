@@ -16,6 +16,7 @@ public class Door : MonoBehaviour
     private Quaternion openRotation;
     private bool isOpen;
     private Interactable interactable;
+    private Vector3 closedCenter;
 
     void Start()
     {
@@ -24,11 +25,32 @@ public class Door : MonoBehaviour
 
         interactable = GetComponent<Interactable>();
         UpdatePrompt();
+
+        Collider leaf = GetComponentInChildren<Collider>();
+        closedCenter = leaf != null ? leaf.bounds.center : transform.position;
+    }
+
+    public bool IsOpen
+    {
+        get { return isOpen; }
+    }
+
+    // Where the closed door is (middle of the leaf). The monster uses it to know when to open it.
+    public Vector3 ClosedCenter
+    {
+        get { return closedCenter; }
     }
 
     public void Toggle()
     {
         isOpen = !isOpen;
+        UpdatePrompt();
+    }
+
+    public void SetOpen(bool open)
+    {
+        if (isOpen == open) return;
+        isOpen = open;
         UpdatePrompt();
     }
 
