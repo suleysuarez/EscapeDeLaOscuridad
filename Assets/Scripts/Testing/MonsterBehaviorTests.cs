@@ -439,7 +439,7 @@ public class MonsterBehaviorTests : MonoBehaviour
         for (int h = 0; h < hideSpots.Length; h++)
         {
             Transform hs = hideSpots[h];
-            MonsterPatrolPoint startA = PointAtDistance(hs.position, 12f, 26f);
+            MonsterPatrolPoint startA = FarthestByRoute(hs.position, 12f, 26f);
             Vector3 seenAt = Snap(hs.position + hs.forward * 4f);
 
             if (startA == null) { report.AppendLine("  [n/a] " + hs.name + ": no patrol point 12-26 m away."); continue; }
@@ -483,7 +483,7 @@ public class MonsterBehaviorTests : MonoBehaviour
             EndStateLog();
 
             string where = hs.name + " (the monster started at " + startA.name + ", " + Mathf.RoundToInt(Flat(startA.transform.position, hs.position))
-                           + " m away; he was last seen " + Mathf.RoundToInt(Flat(seenAt, hs.position)) + " m from it)";
+                           + " m away in a straight line, the farthest by the walking route; he was last seen " + Mathf.RoundToInt(Flat(seenAt, hs.position)) + " m from it)";
 
             if (captureTime >= 0f) Judge(true, false, "It FINDS a player it saw go into " + where + " after " + captureTime.ToString("0.0") + " s.");
             else
@@ -788,6 +788,32 @@ public class MonsterBehaviorTests : MonoBehaviour
     {
         NavMeshHit hit;
         return NavMesh.SamplePosition(p, out hit, 6f, NavMesh.AllAreas) ? hit.position : p;
+    }
+
+    // Among the patrol points whose straight distance to 'target' is between min and max, the one whose WALKING route
+    // is the longest (the worst start for a monster that has to get there in time). Always the same one.
+    MonsterPatrolPoint FarthestByRoute(Vector3 target, float min, float max)
+    {
+        MonsterPatrolPoint best = null;
+        float bestLength = -1f;
+        Vector3 goal = Snap(target);
+
+        foreach (MonsterPatrolPoint p in points)
+        {
+            float straight = Flat(p.transform.position, target);
+            if (straight < min || straight > max) continue;
+
+            NavMeshPath path = new NavMeshPath();
+            if (!NavMesh.CalculatePath(Snap(p.transform.position), goal, NavMesh.AllAreas, path)
+                || path.status != NavMeshPathStatus.PathComplete) continue;
+
+            float length = 0f;
+            for (int i = 0; i < path.corners.Length - 1; i++) length += Vector3.Distance(path.corners[i], path.corners[i + 1]);
+
+            if (length > bestLength) { bestLength = length; best = p; }
+        }
+
+        return best;
     }
 
     MonsterPatrolPoint PointAtDistance(Vector3 from, float min, float max)

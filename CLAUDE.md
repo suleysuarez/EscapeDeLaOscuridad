@@ -183,15 +183,17 @@ Prueba: patrulla (lugares distintos, atascos, rutas), sentidos (tiempo en
 notar al jugador por distancia, linterna, espalda, escondido y 8 lugares tras
 paredes/puertas), persecución > búsqueda > patrulla, escondites (encuentra al
 que vio entrar, en los 4 escondites, y no al que no vio entrar) y una huida
-corriendo. Último informe: 33 correctas y 1 fallo (la ducha: el monstruo vio
-entrar al jugador pero se rindió antes de llegar, porque por el camino real
-está lejos). Se corrigió en `MonsterBrain` (va primero al escondite que vio
-y no se rinde sin abrirlo, hasta +45 s). **Pendiente de repetir las
-pruebas para confirmarlo.**
+corriendo. Último informe: 34 correctas y 0 fallos. La ducha fallaba (el
+monstruo vio entrar al jugador pero no la abría): se corrigió en
+`MonsterBrain` (va primero al escondite que vio, no se rinde sin abrirlo
+hasta +45 s, y lo abre desde un punto alcanzable de delante o de los lados,
+no el punto más cercano del NavMesh). La prueba de escondites ahora sale
+siempre desde el punto más lejano por el camino real (peor caso).
 
 ### 5.5 Pendiente
 
--   Repetir las pruebas automáticas y confirmar los 4 escondites.
+-   Una última ejecución de las pruebas con el peor caso de los escondites
+    (el monstruo sale del punto más lejano por el camino real).
 -   Puerta de salida de la casa (entrada, `z = -6`) que solo abre con la
     llave; aviso al soltar/usar la llave.
 -   Transición al nivel 2 y niveles 2 y 3 (fusibles, generador, componentes,
@@ -292,8 +294,8 @@ Actualizar esta lista al terminar cada paso.
     ventanas, escondites y casa a escala.
 2.  [hecho] Monstruo completo: modelo, navegación, cerebro, sentidos,
     persecución y búsqueda, escondites, captura y reintento, sonidos y sustos.
-3.  [en curso] Pruebas de comportamiento: repetir y confirmar la corrección
-    de la ducha.
+3.  [casi hecho] Pruebas de comportamiento: 34 correctas; falta una última
+    ejecución con el peor caso de los escondites.
 4.  Puerta de salida con llave y final del nivel 1.
 5.  Pausa.
 6.  Nivel 2 (el sótano) y nivel 3 (el bosque), reutilizando los sistemas.
