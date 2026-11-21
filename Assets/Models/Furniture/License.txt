@@ -1,0 +1,7 @@
+Furniture Kit (2.0)
+Created/distributed by Kenney (www.kenney.nl)
+License: Creative Commons Zero (CC0) - http://creativecommons.org/publicdomain/zero/1.0/
+Free to use in personal, educational and commercial projects.
+Credit to Kenney / www.kenney.nl is appreciated (not mandatory).
+Source: https://kenney.nl/assets/furniture-kit
+Only the FBX models used by the game were copied into this folder.
