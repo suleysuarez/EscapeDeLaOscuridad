@@ -4,8 +4,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Generates two small textures by code (wall panelling and wooden floor planks), creates
-// materials with a tiling that matches each wall / floor size, and applies them to the
+// Generates two small textures by code (worn wall panelling and worn wooden floor planks),
+// creates materials with a tiling that matches each wall / floor size, and applies them to the
 // existing House objects. Nothing is rebuilt or moved.
 // Run it from the menu: Tools > Escape > Apply House Textures. It is safe to run more than once.
 public static class ApplyHouseTextures
@@ -60,6 +60,14 @@ public static class ApplyHouseTextures
                     wallTexture, rounded / WallTileWidth, 1f, 0f);
 
                 Assign(wall.gameObject, mat);
+
+                // Low (cutaway) walls have a visible copy that must use the same material.
+                Transform lowVisual = wall.Find("LowVisual");
+                if (lowVisual != null)
+                {
+                    Assign(lowVisual.gameObject, mat);
+                }
+
                 walls++;
             }
         }
@@ -101,111 +109,242 @@ public static class ApplyHouseTextures
 
     // ---------- Texture generation ----------
 
-    // Wall: baseboard, vertical wooden panelling, chair rail and plaster above.
-    // y = 0 is the bottom of the wall.
+    // Wall: dirty baseboard, scratched wooden panelling, chair rail and stained plaster above,
+    // with water streaks, mould, peeling patches and cracks. y = 0 is the bottom of the wall.
+    // Everything repeats horizontally so neighbouring wall segments join without a visible seam.
     static Color[] GenerateWallPixels()
     {
-        Color[] pixels = new Color[TextureSize * TextureSize];
+        int n = TextureSize;
+        Color[] pixels = new Color[n * n];
         System.Random rng = new System.Random(1234);
 
         const int planks = 8;
         float[] tint = new float[planks];
         for (int i = 0; i < planks; i++)
         {
-            tint[i] = 0.85f + (float)rng.NextDouble() * 0.3f;
+            tint[i] = 0.7f + (float)rng.NextDouble() * 0.4f;
         }
 
-        Color baseboard = new Color(0.16f, 0.11f, 0.07f);
-        Color wood = new Color(0.30f, 0.20f, 0.12f);
-        Color rail = new Color(0.22f, 0.15f, 0.10f);
-        Color plaster = new Color(0.62f, 0.55f, 0.44f);
-
-        for (int y = 0; y < TextureSize; y++)
+        // Water streaks running down from the top: centre (u), half width, length (v), strength.
+        const int streakCount = 6;
+        float[] streakU = new float[streakCount];
+        float[] streakWidth = new float[streakCount];
+        float[] streakLength = new float[streakCount];
+        float[] streakStrength = new float[streakCount];
+        for (int i = 0; i < streakCount; i++)
         {
-            float v = (float)y / (TextureSize - 1);
+            streakU[i] = (float)rng.NextDouble();
+            streakWidth[i] = 0.01f + (float)rng.NextDouble() * 0.025f;
+            streakLength[i] = 0.25f + (float)rng.NextDouble() * 0.45f;
+            streakStrength[i] = 0.25f + (float)rng.NextDouble() * 0.3f;
+        }
 
-            for (int x = 0; x < TextureSize; x++)
+        // Cracks in the plaster (random walks) and scratches in the wood.
+        float[] marks = new float[n * n];
+        for (int i = 0; i < marks.Length; i++)
+        {
+            marks[i] = 1f;
+        }
+
+        for (int c = 0; c < 5; c++)
+        {
+            float x = (float)rng.NextDouble() * n;
+            float y = n * (0.5f + (float)rng.NextDouble() * 0.45f);
+            float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
+
+            for (int step = 0; step < 70; step++)
             {
-                float u = (float)x / TextureSize;
+                int px = Wrap((int)x, n);
+                int py = Mathf.Clamp((int)y, 0, n - 1);
+                marks[py * n + px] = 0.3f;
+
+                angle += ((float)rng.NextDouble() - 0.5f) * 0.9f;
+                x += Mathf.Cos(angle) * 1.4f;
+                y += Mathf.Sin(angle) * 1.4f;
+            }
+        }
+
+        for (int s = 0; s < 14; s++)
+        {
+            float x = (float)rng.NextDouble() * n;
+            float y = n * (0.08f + (float)rng.NextDouble() * 0.25f);
+            float length = 8f + (float)rng.NextDouble() * 22f;
+            float shade = (s % 2 == 0) ? 0.65f : 1.25f;
+
+            for (int step = 0; step < (int)length; step++)
+            {
+                int px = Wrap((int)(x + step * 0.15f), n);
+                int py = Mathf.Clamp((int)(y + step), 0, n - 1);
+                marks[py * n + px] = shade;
+            }
+        }
+
+        Color baseboard = new Color(0.12f, 0.08f, 0.05f);
+        Color wood = new Color(0.24f, 0.16f, 0.10f);
+        Color rail = new Color(0.18f, 0.12f, 0.08f);
+        Color plaster = new Color(0.52f, 0.47f, 0.38f);
+        Color peeled = new Color(0.34f, 0.30f, 0.24f);
+        Color mould = new Color(0.10f, 0.15f, 0.09f);
+
+        for (int y = 0; y < n; y++)
+        {
+            float v = (float)y / (n - 1);
+
+            for (int x = 0; x < n; x++)
+            {
+                float u = (float)x / n;
                 Color c;
 
                 if (v < 0.06f)
                 {
-                    c = Shade(baseboard, v > 0.052f ? 1.35f : 1f);
+                    c = baseboard;
                 }
                 else if (v < 0.38f)
                 {
                     int p = Mathf.Min(planks - 1, (int)(u * planks));
                     float inPlank = u * planks - p;
-                    float grain = 0.9f + 0.2f * Hash(x, y / 16);
-                    c = Shade(wood, tint[p] * grain);
+                    c = Shade(wood, tint[p] * (0.85f + 0.3f * Hash(x, y / 16)));
 
-                    if (inPlank < 0.04f || inPlank > 0.96f)
+                    if (inPlank < 0.05f || inPlank > 0.95f)
                     {
-                        c = Shade(c, 0.5f);
+                        c = Shade(c, 0.4f);
                     }
                 }
                 else if (v < 0.42f)
                 {
-                    bool edge = v < 0.385f || v > 0.415f;
-                    c = Shade(rail, edge ? 1.3f : 1f);
+                    c = rail;
                 }
                 else
                 {
-                    c = Shade(plaster, 0.94f + 0.12f * Hash(x / 2, y / 2));
+                    c = plaster;
+
+                    // Peeling plaster: lighter, darker-edged patches.
+                    float peel = TileNoise(u + 0.37f, v, 4, 4);
+                    if (peel > 0.74f)
+                    {
+                        c = Color.Lerp(c, peeled, 0.85f);
+                    }
+                    else if (peel > 0.71f)
+                    {
+                        c = Shade(c, 0.6f);
+                    }
                 }
 
-                pixels[y * TextureSize + x] = c;
+                // Large blotches and fine grain.
+                c = Shade(c, (0.7f + 0.55f * TileNoise(u, v, 6, 6)) * (0.9f + 0.2f * Hash(x, y)));
+
+                // Dirt builds up near the floor.
+                c = Shade(c, Mathf.Lerp(0.5f, 1f, Mathf.Clamp01(v / 0.5f)));
+
+                // Mould near the baseboard.
+                float mouldAmount = TileNoise(u + 0.1f, v, 7, 4);
+                if (v < 0.5f && mouldAmount > 0.6f)
+                {
+                    c = Color.Lerp(c, mould, Mathf.Clamp01((mouldAmount - 0.6f) * 3f) * (1f - v * 2f));
+                }
+
+                // Water streaks from the top.
+                for (int s = 0; s < streakCount; s++)
+                {
+                    float d = Mathf.Abs(u - streakU[s]);
+                    d = Mathf.Min(d, 1f - d);
+
+                    if (d < streakWidth[s] && v > 1f - streakLength[s])
+                    {
+                        float side = 1f - d / streakWidth[s];
+                        float down = (v - (1f - streakLength[s])) / streakLength[s];
+                        c = Shade(c, 1f - streakStrength[s] * side * (0.4f + 0.6f * (1f - down)));
+                    }
+                }
+
+                // Cracks and scratches.
+                c = Shade(c, marks[y * n + x]);
+
+                pixels[y * n + x] = c;
             }
         }
 
         return pixels;
     }
 
-    // Floor: horizontal planks with staggered end joints and tone variation.
+    // Floor: dark, scuffed horizontal planks with staggered end joints, stains and scratches.
     static Color[] GenerateFloorPixels()
     {
-        Color[] pixels = new Color[TextureSize * TextureSize];
+        int n = TextureSize;
+        Color[] pixels = new Color[n * n];
         System.Random rng = new System.Random(4321);
 
         const int rows = 8;
         const int perRow = 2;
-        int rowHeight = TextureSize / rows;
-        int plankLength = TextureSize / perRow;
+        int rowHeight = n / rows;
+        int plankLength = n / perRow;
 
         float[,] tint = new float[rows, perRow];
         int[] offset = new int[rows];
         for (int r = 0; r < rows; r++)
         {
-            offset[r] = rng.Next(TextureSize);
+            offset[r] = rng.Next(n);
             for (int s = 0; s < perRow; s++)
             {
-                tint[r, s] = 0.8f + (float)rng.NextDouble() * 0.4f;
+                tint[r, s] = 0.6f + (float)rng.NextDouble() * 0.5f;
             }
         }
 
-        Color wood = new Color(0.30f, 0.20f, 0.13f);
+        // Long scratches along the planks.
+        float[] marks = new float[n * n];
+        for (int i = 0; i < marks.Length; i++)
+        {
+            marks[i] = 1f;
+        }
 
-        for (int y = 0; y < TextureSize; y++)
+        for (int s = 0; s < 20; s++)
+        {
+            int x = rng.Next(n);
+            int y = rng.Next(n);
+            int length = 15 + rng.Next(40);
+            float shade = (s % 3 == 0) ? 1.2f : 0.7f;
+
+            for (int step = 0; step < length; step++)
+            {
+                int px = Wrap(x + step, n);
+                int py = Mathf.Clamp(y + (step / 12), 0, n - 1);
+                marks[py * n + px] = shade;
+            }
+        }
+
+        Color wood = new Color(0.24f, 0.16f, 0.10f);
+
+        for (int y = 0; y < n; y++)
         {
             int r = y / rowHeight;
             int yInRow = y % rowHeight;
+            float v = (float)y / n;
 
-            for (int x = 0; x < TextureSize; x++)
+            for (int x = 0; x < n; x++)
             {
-                int shifted = (x + offset[r]) % TextureSize;
+                float u = (float)x / n;
+                int shifted = (x + offset[r]) % n;
                 int s = shifted / plankLength;
                 int xInPlank = shifted % plankLength;
 
-                float grain = 0.9f + 0.2f * Hash(x / 16, y);
-                Color c = Shade(wood, tint[r, s] * grain);
+                Color c = Shade(wood, tint[r, s] * (0.85f + 0.3f * Hash(x / 16, y)));
 
-                if (yInRow < 2 || xInPlank < 2)
+                // Wear: blotchy dirt and darker stains.
+                c = Shade(c, 0.75f + 0.5f * TileNoise(u, v, 8, 8));
+                float stain = TileNoise(u + 0.5f, v, 3, 3);
+                if (stain > 0.68f)
                 {
-                    c = Shade(c, 0.45f);
+                    c = Shade(c, 1f - (stain - 0.68f) * 2.2f);
                 }
 
-                pixels[y * TextureSize + x] = c;
+                // Joints filled with grime.
+                if (yInRow < 2 || xInPlank < 2)
+                {
+                    c = Shade(c, 0.35f);
+                }
+
+                c = Shade(c, marks[y * n + x]);
+                pixels[y * n + x] = c;
             }
         }
 
@@ -215,6 +354,34 @@ public static class ApplyHouseTextures
     static float Hash(int x, int y)
     {
         return Mathf.Repeat(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5453f, 1f);
+    }
+
+    static int Wrap(int i, int count)
+    {
+        return ((i % count) + count) % count;
+    }
+
+    static float SmoothStep(float t)
+    {
+        return t * t * (3f - 2f * t);
+    }
+
+    // Smooth value noise in 0..1 that repeats horizontally every 'cellsX' cells.
+    static float TileNoise(float u, float v, int cellsX, int cellsY)
+    {
+        float x = u * cellsX;
+        float y = v * cellsY;
+        int x0 = Mathf.FloorToInt(x);
+        int y0 = Mathf.FloorToInt(y);
+        float fx = SmoothStep(x - x0);
+        float fy = SmoothStep(y - y0);
+
+        float a = Hash(Wrap(x0, cellsX), y0);
+        float b = Hash(Wrap(x0 + 1, cellsX), y0);
+        float c = Hash(Wrap(x0, cellsX), y0 + 1);
+        float d = Hash(Wrap(x0 + 1, cellsX), y0 + 1);
+
+        return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
     }
 
     static Color Shade(Color c, float factor)

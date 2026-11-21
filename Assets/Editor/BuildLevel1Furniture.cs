@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -31,13 +32,30 @@ public static class BuildLevel1Furniture
     // If the furniture ever looks turned the wrong way again, change this to 0, 90 or -90.
     const float ModelFrontYaw = 180f;
 
+    // Some bathroom models come at a different scale than the rest of the kit
+    // (measured: a real-size toilet, shower cabin, bathtub and sink in game units).
+    static readonly Dictionary<string, float> ScaleOverride = new Dictionary<string, float>
+    {
+        { "toilet", 0.08f },
+        { "shower", 0.104f },
+        { "bathtub", 0.157f },
+        { "bathroomSink", 0.168f }
+    };
+
+    // The toilet faces +X when it is not rotated (its tank is on the low-X side), so it needs
+    // -90 degrees instead of the global ModelFrontYaw to face +Z like the other models.
+    static readonly Dictionary<string, float> FrontYawOverride = new Dictionary<string, float>
+    {
+        { "toilet", -90f }
+    };
+
     static readonly Color WarmLamp = new Color(1f, 0.75f, 0.45f);
 
     static int missingModels;
     static float lastWidth;
     static float lastDepth;
 
-    [MenuItem("Tools/Escape/Build Furniture - Living Room and Kitchen")]
+    [MenuItem("Tools/Escape/Build Furniture (All Rooms)")]
     public static void Build()
     {
         if (Application.isPlaying)
@@ -64,16 +82,23 @@ public static class BuildLevel1Furniture
 
         Transform living = RebuildGroup(root.transform, "LivingRoom");
         Transform kitchen = RebuildGroup(root.transform, "KitchenDining");
+        Transform bedroom = RebuildGroup(root.transform, "Bedroom");
+        Transform study = RebuildGroup(root.transform, "Study");
+        Transform bathroom = RebuildGroup(root.transform, "Bathroom");
 
         BuildLivingRoom(living);
         BuildKitchenDining(kitchen);
+        BuildBedroom(bedroom);
+        BuildStudy(study);
+        BuildBathroom(bathroom);
 
         EditorSceneManager.MarkSceneDirty(scene);
         AssetDatabase.SaveAssets();
         Selection.activeGameObject = root;
 
-        Debug.Log("Furniture built: living room (" + living.childCount + " pieces) and kitchen/dining ("
-                  + kitchen.childCount + " pieces). Missing models: " + missingModels
+        Debug.Log("Furniture built: living room (" + living.childCount + "), kitchen/dining (" + kitchen.childCount
+                  + "), bedroom (" + bedroom.childCount + "), study (" + study.childCount
+                  + "), bathroom (" + bathroom.childCount + "). Missing models: " + missingModels
                   + ". Save the scene with Ctrl+S.");
     }
 
@@ -224,6 +249,133 @@ public static class BuildLevel1Furniture
         Model(group, "chair", new Vector3(16.3f, 0f, 1.5f), -90f);
     }
 
+    // ---------- Bedroom (x -12..-2, z 8..20) ----------
+
+    static void BuildBedroom(Transform group)
+    {
+        Material frame = GetOrCreateMaterial("Mat_Trim", new Color(0.22f, 0.15f, 0.10f));
+        Material fabric = GetOrCreateMaterial("Mat_Fabric", new Color(0.20f, 0.28f, 0.30f));
+        Material stain = GetOrCreateMaterial("Mat_Stain", new Color(0.10f, 0.06f, 0.04f));
+
+        // Double bed with its head against the north wall, between two nightstands.
+        Transform[] bed = Row(group, new[] { "cabinetBedDrawerTable", "bedDouble", "cabinetBedDrawerTable" },
+            new Vector3(-9.6f, 0f, 19.85f), Vector3.right, 180f, false);
+
+        // Soft warm lamp on the right nightstand.
+        Transform lamp = OnTop(group, "lampRoundTable", bed[2], Vector3.zero);
+        if (lamp != null)
+        {
+            AddLight(group, "Lamp_Bedroom", lamp.position + new Vector3(0f, 0.6f, -0.1f), WarmLamp, 0.9f, 4f);
+        }
+
+        // A crooked picture above the bed (the north back wall is tall).
+        if (bed[1] != null)
+        {
+            Picture(group, new Vector3(bed[1].position.x, 1.9f, 19.8f), 0f, -5f, 1.1f, 0.7f, frame, fabric);
+        }
+
+        // West wall: a big wardrobe (hiding spot) and a wardrobe, plus a dresser near the corner.
+        Transform[] wardrobes = Row(group, new[] { "bookcaseClosedWide", "bookcaseClosedDoors" },
+            new Vector3(-11.85f, 0f, 13f), Vector3.forward, 90f, true);
+        if (wardrobes[0] != null)
+        {
+            wardrobes[0].name = "HideSpot_Wardrobe_Bedroom";
+        }
+
+        Row(group, new[] { "sideTableDrawers" }, new Vector3(-11.85f, 0f, 8.6f), Vector3.forward, 90f, true);
+
+        // Rug at the foot of the bed.
+        Model(group, "rugRectangle", new Vector3(-7f, 0f, 16.3f), 0f, false);
+
+        // Abandoned details.
+        Model(group, "cardboardBoxClosed", new Vector3(-3.2f, 0f, 19.2f), 15f);
+        Model(group, "pillow", new Vector3(-9f, 0f, 14.5f), 30f, false);
+        Model(group, "books", new Vector3(-5.5f, 0f, 12.8f), 80f, false);
+        Stain(group, new Vector3(-6.5f, 0.011f, 13.8f), new Vector3(1.3f, 0.02f, 1f), 25f, stain);
+    }
+
+    // ---------- Study (x 1..10, z 8..14) ----------
+
+    static void BuildStudy(Transform group)
+    {
+        Material frame = GetOrCreateMaterial("Mat_Trim", new Color(0.22f, 0.15f, 0.10f));
+        Material leaf = GetOrCreateMaterial("Mat_Leaf", new Color(0.12f, 0.30f, 0.12f));
+        Material stain = GetOrCreateMaterial("Mat_Stain", new Color(0.10f, 0.06f, 0.04f));
+
+        // Desk against the north divider wall, with a chair, a monitor and a lamp.
+        Transform desk = Model(group, "desk", new Vector3(5.5f, 0f, 13.85f), 180f, true, false, true);
+        Model(group, "chairDesk", new Vector3(5.3f, 0f, 12.5f), -10f);
+
+        Transform screen = OnTop(group, "computerScreen", desk, new Vector3(-0.3f, 0f, 0.15f), 180f);
+        Transform lamp = OnTop(group, "lampRoundTable", desk, new Vector3(0.7f, 0f, 0.1f));
+        if (lamp != null)
+        {
+            AddLight(group, "Lamp_Study", lamp.position + new Vector3(0f, 0.6f, -0.1f), WarmLamp, 0.9f, 4f);
+        }
+
+        // Where the key can be hidden later (the desk).
+        if (desk != null)
+        {
+            MarkSpot(group, "KeySpot_Study", desk.position + new Vector3(0f, 0.8f, 0f));
+        }
+
+        // East wall: bookcases and a cabinet.
+        Row(group, new[] { "bookcaseOpen", "bookcaseClosedDoors", "bookcaseOpen" },
+            new Vector3(9.85f, 0f, 8.4f), Vector3.forward, -90f, false);
+
+        // South wall (near the camera, so these can hide): a wardrobe (hiding spot) and a cabinet.
+        Transform[] south = Row(group, new[] { "bookcaseClosedWide", "bookcaseClosedDoors" },
+            new Vector3(2f, 0f, 8.15f), Vector3.right, 0f, true);
+        if (south[0] != null)
+        {
+            south[0].name = "HideSpot_Wardrobe_Study";
+        }
+
+        Model(group, "rugRectangle", new Vector3(5.5f, 0f, 10.8f), 0f, false);
+        Picture(group, new Vector3(2.8f, 1.25f, 13.8f), 0f, 9f, 0.9f, 0.6f, frame, leaf);
+
+        // Abandoned details.
+        Model(group, "cardboardBoxOpen", new Vector3(9f, 0f, 13.2f), -20f);
+        Model(group, "books", new Vector3(3.5f, 0f, 9.2f), 15f, false);
+        Stain(group, new Vector3(7f, 0.011f, 10.5f), new Vector3(1.1f, 0.02f, 1.4f), -30f, stain);
+    }
+
+    // ---------- Bathroom (x 1..10, z 14..20) ----------
+
+    static void BuildBathroom(Transform group)
+    {
+        Material stain = GetOrCreateMaterial("Mat_Stain", new Color(0.10f, 0.06f, 0.04f));
+
+        // North wall (the tall back wall): toilet, sink with a mirror above it, and a small cabinet,
+        // spaced apart so nothing overlaps. The door (x = 1, z 16..18) stays clear.
+        Model(group, "toilet", new Vector3(2.8f, 0f, 19.85f), 180f, true, false, true);
+
+        Transform sink = Model(group, "bathroomSink", new Vector3(4.6f, 0f, 19.85f), 180f, true, false, true);
+        if (sink != null)
+        {
+            Model(group, "bathroomMirror", new Vector3(sink.position.x, 1.3f, 19.85f), 180f, false, false, true);
+        }
+
+        Model(group, "bathroomCabinet", new Vector3(6.1f, 0f, 19.85f), 180f, true, false, true);
+
+        // East wall: shower cabin (hiding spot) near the south, bathtub near the north corner.
+        Transform shower = Model(group, "shower", new Vector3(9.85f, 0f, 15.2f), -90f, true, false, true);
+        if (shower != null)
+        {
+            shower.name = "HideSpot_Shower_Bathroom";
+        }
+
+        Model(group, "bathtub", new Vector3(9.85f, 0f, 17.95f), -90f, true, false, true);
+
+        // Mat by the door and a pale, cold light.
+        Model(group, "rugDoormat", new Vector3(3f, 0f, 17f), 90f, false);
+        AddLight(group, "Light_Bathroom", new Vector3(5f, 2.2f, 17f), new Color(0.7f, 0.85f, 1f), 0.7f, 5f);
+
+        // Abandoned details.
+        Stain(group, new Vector3(5.5f, 0.011f, 16.5f), new Vector3(1.2f, 0.02f, 1.5f), 40f, stain);
+        Stain(group, new Vector3(3.8f, 0.011f, 15f), new Vector3(0.9f, 0.02f, 0.8f), -15f, stain);
+    }
+
     // ---------- Helpers ----------
 
     static Transform RebuildGroup(Transform root, string name)
@@ -242,13 +394,15 @@ public static class BuildLevel1Furniture
     // Places pieces one after another along a wall. 'start' is a point on the wall surface
     // where the row begins, 'along' is the direction of the row, and 'yaw' makes the
     // pieces face the room (0 faces +z, 90 faces +x, 180 faces -z, -90 faces -x).
-    static void Row(Transform parent, string[] models, Vector3 start, Vector3 along, float yaw, bool occludable)
+    // Returns the placed pieces in the same order as 'models' (null where a model is missing).
+    static Transform[] Row(Transform parent, string[] models, Vector3 start, Vector3 along, float yaw, bool occludable)
     {
+        Transform[] placed = new Transform[models.Length];
         Vector3 cursor = start;
 
-        foreach (string modelName in models)
+        for (int i = 0; i < models.Length; i++)
         {
-            Transform piece = Model(parent, modelName, cursor, yaw, true, occludable, true);
+            Transform piece = Model(parent, models[i], cursor, yaw, true, occludable, true);
             if (piece == null)
             {
                 continue;
@@ -256,7 +410,32 @@ public static class BuildLevel1Furniture
 
             piece.position += along * (lastWidth / 2f);
             cursor += along * (lastWidth + 0.03f);
+            placed[i] = piece;
         }
+
+        return placed;
+    }
+
+    // Puts a model on top of another piece (for example a lamp on a nightstand). 'offset'
+    // moves it sideways on the surface (x and z only).
+    static Transform OnTop(Transform parent, string modelName, Transform support, Vector3 offset, float yaw = 0f)
+    {
+        if (support == null)
+        {
+            return null;
+        }
+
+        float top = GetBounds(support.gameObject).max.y;
+        Vector3 position = new Vector3(support.position.x + offset.x, top, support.position.z + offset.z);
+        return Model(parent, modelName, position, yaw, false);
+    }
+
+    // An empty marker object for a future mechanic (for example where the key will be placed).
+    static void MarkSpot(Transform parent, string name, Vector3 position)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = position;
     }
 
     // Places one model. 'position' is the point on the floor (or on a surface) where the
@@ -281,8 +460,20 @@ public static class BuildLevel1Furniture
 
         GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(asset, wrapper.transform);
         instance.transform.localPosition = Vector3.zero;
-        instance.transform.localRotation = Quaternion.Euler(0f, ModelFrontYaw, 0f);
-        instance.transform.localScale = Vector3.one * ModelScale;
+        float frontYaw;
+        if (!FrontYawOverride.TryGetValue(modelName, out frontYaw))
+        {
+            frontYaw = ModelFrontYaw;
+        }
+
+        float scale;
+        if (!ScaleOverride.TryGetValue(modelName, out scale))
+        {
+            scale = ModelScale;
+        }
+
+        instance.transform.localRotation = Quaternion.Euler(0f, frontYaw, 0f);
+        instance.transform.localScale = Vector3.one * scale;
 
         // Center the footprint on 'position' and rest the model on it.
         Bounds bounds = GetBounds(instance);

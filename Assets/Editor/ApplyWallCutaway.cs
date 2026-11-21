@@ -15,8 +15,8 @@ public static class ApplyWallCutaway
     const string SceneName = "Level1_House";
     // Height of the walls between the camera and the rooms (south and west perimeter): low
     // enough to see the furniture behind them. Interior walls are a bit taller.
-    const float PerimeterLowHeight = 1.3f;
-    const float InteriorLowHeight = 1.8f;
+    const float PerimeterLowHeight = 2.2f;
+    const float InteriorLowHeight = 2.6f;
 
     static readonly string[] PerimeterLowPrefixes = { "Wall_Front_", "Wall_West_" };
 
