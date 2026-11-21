@@ -10,10 +10,16 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController controller;
     private Vector3 verticalVelocity;
+    private Transform cameraTransform;
 
     void Start()
     {
         controller = GetComponent<CharacterController>();
+
+        if (Camera.main != null)
+        {
+            cameraTransform = Camera.main.transform;
+        }
     }
 
     void Update()
@@ -26,7 +32,22 @@ public class PlayerMovement : MonoBehaviour
         if (Input.GetKey(KeyCode.S)) vertical = -1f;
         if (Input.GetKey(KeyCode.W)) vertical = 1f;
 
-        Vector3 movement = new Vector3(horizontal, 0f, vertical);
+        // Movement is relative to the camera, so W always goes "up" on screen.
+        Vector3 forward = Vector3.forward;
+        Vector3 right = Vector3.right;
+
+        if (cameraTransform != null)
+        {
+            forward = cameraTransform.forward;
+            forward.y = 0f;
+            forward.Normalize();
+
+            right = cameraTransform.right;
+            right.y = 0f;
+            right.Normalize();
+        }
+
+        Vector3 movement = right * horizontal + forward * vertical;
         movement = Vector3.ClampMagnitude(movement, 1f);
 
         controller.Move(movement * speed * Time.deltaTime);
