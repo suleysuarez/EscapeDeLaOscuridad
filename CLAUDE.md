@@ -61,30 +61,35 @@ Unity y sustituirse después por un modelo Low Poly.
 
 ### Criatura
 
-Humanoide alto y delgado, piel pálida, sin cabello, ojos oscuros y
-brazos/dedos alargados.
+Humanoide alto y delgado (~3.4 m), piel pálida y grisácea, calvo, ojos
+negros hundidos, boca abierta, brazos largos con garras. Referencia:
+`docs/reference/monster_reference.png`.
 
-Comportamiento planeado: patrullar, investigar ruidos o la última
-ubicación conocida del jugador, detectar, perseguir, buscarlo si lo
-pierde y capturarlo. Implementar con una máquina de estados en C# y, si
-hace falta, `NavMeshAgent`. No se requiere machine learning.
+Implementada con una máquina de estados en C# y `NavMeshAgent` (ver
+sección 5). No usa machine learning.
 
 ### Mecánicas
 
--   `W`, `A`, `S`, `D`: movimiento.
--   `Shift`: correr.
--   `E`: interactuar y entrar/salir de escondites.
--   `F`: encender/apagar linterna.
+-   `W`, `A`, `S`, `D`: movimiento (relativo a la cámara).
+-   `Shift`: correr (x1.35, lo oye el monstruo).
+-   `E`: interactuar, abrir puertas y muebles, entrar/salir de escondites.
+-   `F`: encender/apagar linterna (solo si se lleva).
 -   `1`-`9` o rueda del ratón: elegir objeto de la barra.
 -   `G`: botar el objeto seleccionado (se vuelve a recoger con `E`).
+-   `V`: alternar primera persona e isométrica (las dos son permanentes).
+-   `Enter` o `R` en la pantalla de derrota: reintentar.
 -   Linterna del nivel 1: batería ilimitada.
--   Llave: abre la salida del nivel 1.
+-   Llave (escondida al azar en un mueble): abrirá la salida del nivel 1.
 -   Tres fusibles: activan el generador del nivel 2.
 -   Tres componentes: permiten reparar la radio del nivel 3.
--   Escondites: armarios, debajo de mesas o detrás de muebles.
+-   Escondites: 3 armarios y la ducha.
 -   Captura: jumpscare y pantalla «¡TE ATRAPÓ!». El botón «Reintentar»
     reinicia solo el nivel actual.
 -   Pausa por implementar.
+
+Teclas solo del Editor (pruebas): `N` ruido junto al jugador, `C` hacer
+que el monstruo «vea» al jugador, `B` provocar un susto, `U I O J K L`
+previsualizar las animaciones del monstruo.
 
 No implementar combate, armas ni inventario complejo.
 
@@ -97,268 +102,134 @@ Mantener todo simple: sin arrastrar, cantidades ni menús.
 
 ## 5. Estado actual del prototipo
 
-Última revisión: inspección directa del proyecto (nov 2026).
+Última revisión: monstruo completo (etapas 1 a 8), nov 2026. Rama de
+trabajo `feat/monster-ai` (sale de `develop`).
 
-Hecho y funcionando (probado por el usuario):
+### 5.1 Cómo se trabaja en Unity
 
--   Escena `Level1_House`: casa en forma de L con paredes, puertas,
-    muebles (modelos Kenney), texturas procedurales y decoración.
--   Iluminación nocturna oscura con sombras en la linterna.
--   Jugador provisional (cápsula `Player`) con `PlayerMovement`: WASD
-    relativo a la cámara y giro hacia la dirección de movimiento.
--   Cámara a 45° (`CameraFollow`).
--   Interacción con `E`: `Interactable` + `PlayerInteractor`. El aviso
-    «[E] texto» flota sobre el objeto y ejecuta un `UnityEvent`.
--   Barra de objetos: `PlayerItems` (en `Player`: `Add`, `Remove`, `Has`).
-    Iconos en `Assets/UI/Icons/`; lista `Icons` con nombre, textura y
-    `Pickup Object`. Selección con `1`-`9`/rueda, `G` suelta el objeto
-    seleccionado.
--   Linterna recogible: `FlashlightController` (en el hijo `Flashlight`
-    de `Player`) permite `F` solo si `PlayerItems.Has("Linterna")`.
-    `Flashlight_Pickup` con modelo de cilindros
-    (`Tools > Escape > Build Flashlight Pickup Model`), ya en la mesa de
-    centro del salón.
--   Escala de la casa: `Tools > Escape > Scale House World` agrupa
-    `House`, `Furniture`, `Decor` y `Ground` bajo `World` (escala 2.0,
-    constante `WorldScale`). OJO: los scripts `BuildLevel1*` asumen
-    escala 1 y buscan `House`/`Furniture` en la raíz; no ejecutarlos de
-    nuevo sin revisar.
--   `WallOcclusion` (ocultar paredes al acercarse) apagado por petición
-    del usuario: casilla desmarcada en `Main Camera`.
--   Llave: `Tools > Escape > Build Key Pickup (Study)` crea `Key_Pickup`
-    (modelo y eventos). Sirve también como objeto que reaparece al botar
-    la llave.
+Casi todo se construye con scripts de Editor (menú **Tools > Escape**),
+seguros de repetir. Los de la casa y los muebles (`BuildLevel1*`,
+`Apply*`) asumen la escena a escala 1: la casa está ahora dentro del
+objeto `World` (escala x2), así que **no volver a ejecutarlos sin revisar**.
 
-Pendiente de probar:
+| Menú | Qué hace |
+|---|---|
+| Scale House World | agrupa casa, muebles, decoración y suelo bajo `World` (x2) |
+| Apply Wall Height (Dollhouse) | paredes sur y oeste bajas; dinteles y ventanas coherentes |
+| Build Flashlight Pickup Model / Build Key Pickup (Study) | modelos de la linterna y la llave |
+| Setup Random Key Containers | llave al azar en nevera, cajones y armarios (se abren con `E`) |
+| Build Interior Doors / Build Window Moonlight | puertas con bisagra y luz de luna (más 2 ventanas en el salón) |
+| Remove Porch Roof | quita el techo del porche (ya no se construye) |
+| Improve Visual Quality | aniso 16x, MSAA 2x, luz ambiente algo más alta |
+| Build Monster (Model) | monta el monstruo desde `tools/monster/generate_monster.py` |
+| Setup Monster Navigation | NavMesh (guardado en `Assets/Navigation/`), agente y `MonsterNavigation` |
+| Setup Monster Brain | puntos de patrulla y `MonsterBrain` |
+| Setup Monster Senses | `PlayerRun`, `PlayerNoise` y `MonsterSenses` |
+| Setup Hiding And Capture | escondites, `GameFlow` + `CaptureSequence`, escena en Build Settings |
+| Setup Monster Audio And Scares | `MonsterAudio`, `ScareDirector`, `AmbientAudio`, `FearAudio` |
+| Run Monster Behavior Tests | pruebas automáticas del monstruo (ver 5.4) |
 
--   **Monstruo, etapa 1 (rama `feat/monster-ai`):** modelo orgánico Low
-    Poly (cabeza con ojos negros hundidos y boca abierta, torso con
-    costillas, brazos largos, manos con garras curvas, piernas flexionadas,
-    shorts rasgados, botas) hecho con mallas esculpidas por código.
-    Flujo: `python tools/monster/generate_monster.py` (genera
-    `Assets/Models/Monster/monster_data.json` y 3 texturas
-    `Tex_Monster*.png`; con `--preview archivo.png` dibuja el resultado
-    sin abrir Unity) y luego `Tools > Escape > Build Monster (Model)`
-    (`BuildMonster.cs`) lo monta sobre las articulaciones que mueve
-    `MonsterAnimator` (animación procedural: Idle, Walk, Run, Search,
-    React, Capture; en Play las teclas U, I, O, J, K, L las
-    previsualizan). Tamaño: `ModelScale` = 1.25 (~3.4 m). Referencia en
-    `docs/reference/monster_reference.png`. `LowPolyMonsterCreator.cs`
-    (aportado por el usuario) es un generador alternativo con
-    primitivas, sin rig; no se usa. Scripts en `Assets/Scripts/Enemy/`.
-    Hecho. Siguiente: máquina de estados, sentidos, persecución,
-    escondites/captura, sonidos y pruebas.
--   **Monstruo, etapa 2 — navegación (rama `feat/monster-ai`):**
-    `Tools > Escape > Setup Monster Navigation` (`SetupMonsterNavigation.cs`)
-    hornea un `NavMeshSurface` sobre `World` (colliders físicos; guardado en
-    `Assets/Navigation/`), deja fuera el suelo exterior (`Ground`) y las
-    hojas de las puertas interiores (`NavMeshModifier`), añade al `Monster`
-    `NavMeshAgent` + `MonsterNavigation` (`MoveTo` solo acepta destinos
-    alcanzables, abre las puertas de su camino, detecta atascos y anima
-    caminar/correr/quieto) y la prueba temporal `MonsterNavTest` (vaga por
-    la casa; borrar al tener la máquina de estados) e imprime un informe de
-    alcanzabilidad en la Console. Agente por defecto (Humanoid), sin cambiar
-    ajustes globales. Velocidades: caminar 2.4, correr 5.6 (jugador 4).
-    `Door` ahora tiene `IsOpen`, `SetOpen` y `ClosedCenter`. Volver a
-    ejecutar el menú si cambian muebles o paredes.
--   **Monstruo, etapa 3 — máquina de estados (rama `feat/monster-ai`):**
-    `Tools > Escape > Setup Monster Brain` (`SetupMonsterBrain.cs`) crea los
-    puntos de patrulla (`MonsterPatrol`, componente `MonsterPatrolPoint`)
-    sobre el NavMesh, añade `MonsterBrain` al `Monster` (quita la prueba
-    temporal `MonsterNavTest`, ya eliminada) y verifica que cada punto es
-    alcanzable. `MonsterBrain` (en `Assets/Scripts/Enemy/`) es la FSM:
-    Patrol (puntos al azar, prefiere los menos visitados, pausas y
-    «observar»), Investigate (reacciona, va al ruido, mira alrededor),
-    Chase (corre, repath cada 0.25 s, pasa a Search si pierde al jugador
-    2.5 s), Search (última posición conocida + puntos cercanos) y Capture
-    (evento estático `MonsterBrain.Captured`; `releaseAfterCapture` lo suelta
-    hasta la etapa 6). Los sentidos (etapa 4) lo alimentan con
-    `ReportPlayerSeen(pos)` y `HearNoise(pos, volumen)`. Teclas de prueba solo
-    en el Editor: N = ruido junto al jugador, C = «ver» al jugador.
--   **Monstruo, etapa 4 — sentidos (rama `feat/monster-ai`):**
-    `Tools > Escape > Setup Monster Senses` (`SetupMonsterSenses.cs`) añade
-    `PlayerRun` (Shift corre, x1.35 = 5.4, sin tocar `PlayerMovement`) y
-    `PlayerNoise` (pasos: andar casi silencioso, correr se oye a 16 u) al
-    `Player`, y `MonsterSenses` al `Monster`. Vista con conciencia gradual
-    0..1 (distancia, campo de visión 110°, 3 rayos contra paredes, quieto
-    x0.5, correr x1.6, linterna x1.4 y alcance 12→24 u, jugador pegado se
-    nota aunque esté de espaldas); conciencia > 0.45 investiga el sitio y 1.0
-    inicia la persecución, que se mantiene mientras haya línea de visión.
-    Oído por `NoiseSystem.Make(pos, volumen, radio)` (puertas, cajones,
-    objetos soltados, pasos): solo se oye si la ruta andando no es mucho
-    más larga que el radio (las paredes amortiguan). `PlayerStatus` guarda
-    si el jugador está escondido (lo usará la etapa 6; escondido casi no se
-    le ve). HUD de depuración arriba a la izquierda (conciencia).
--   **Monstruo, etapa 5 — persecución y búsqueda (rama `feat/monster-ai`):**
-    mejoras en `MonsterBrain` y `MonsterNavigation` (sin menú nuevo; los
-    componentes ya están en la escena). Persecución: apunta a donde irá el
-    jugador (`leadTime` 0.5 s), empieza al 75 % de velocidad y llega al 100 %
-    en 0.7 s, y `MonsterNavigation.MoveTo(destino, velocidad, margen)` acepta
-    un destino aproximado. Puertas: ahora se detiene `doorPause` (0.7 s)
-    delante de una puerta cerrada antes de abrirla, así cerrar una puerta
-    detrás del jugador le gana tiempo. Búsqueda: 1 s de confusión al perder
-    al jugador, luego última posición conocida, hacia donde iba, los
-    escondites cercanos (objetos `HideSpot*`; se queda 3-5 s ante cada uno y
-    lo abre: si `PlayerStatus.IsHidden` y está dentro, captura) y puntos al
-    azar; una persecución larga alarga la búsqueda (hasta +8 s). Velocidades:
-    investigar 3.0, buscar 3.5, perseguir 5.6 (jugador corriendo 5.4).
-    El HUD muestra parada y tiempo de búsqueda.
--   **Monstruo, etapa 6 — escondites y captura (rama `feat/monster-ai`):**
-    `Tools > Escape > Setup Hiding And Capture` (`SetupHidingAndCapture.cs`)
-    convierte los objetos `HideSpot*` (3 armarios y la ducha) en escondites
-    (`HidingSpot` + `Interactable` «Esconderse» + puertas animadas con
-    `OpenablePart`), crea el objeto `GameFlow` con `CaptureSequence` y añade
-    la escena a Build Settings (ajuste del proyecto, hace falta para
-    Reintentar). Esconderse (E dentro, E fuera): el jugador queda inmóvil,
-    invisible, sin linterna y `PlayerStatus` avisa al monstruo; solo si el
-    monstruo tenía línea de visión al entrar (`MonsterSawEntering`) revisa ese
-    escondite primero al buscar; si no, solo lo encuentra si le toca revisarlo.
-    Captura (`MonsterBrain.Captured`): el jugador se congela, una cámara
-    se lanza contra la cara del monstruo temblando con un destello (jumpscare
-    de 1.4 s) y aparece «¡TE ATRAPÓ!» con el botón «Reintentar», que recarga
-    solo el nivel actual. `GameReset` restablece el estado compartido (tiempo,
-    escondido) en cada carga de escena. `releaseAfterCapture` queda en false.
-    Se quitó el texto de «Conciencia» de `MonsterSenses`.
-    **Rediseño de la captura:** `CaptureSequence` (ya existente) ahora hace
-    primero el jumpscare (corte a los ojos del jugador, el monstruo se lanza
-    a la cámara en 0.24 s con la cara llenando la pantalla, destello, chillido
-    procedural `ProceduralSounds.Scare()`, temblor corto, parpadeo y barras de
-    distorsión, y luego la pantalla se oscurece poco a poco) y después la
-    pantalla de derrota: la cara del monstruo a la derecha, iluminada de lado
-    (media cara en sombra) por una cámara que se desliza, a la izquierda
-    «¡TE ATRAPÓ!» (blanco envejecido con sombra rojo oscuro, fuente
-    «Chiller» si está instalada) y el botón «Reintentar» (gris carbón/rojizo,
-    hover, pulsado con destello rojo y fundido, sonido), con viñeta y
-    manchas/goteos de sangre sutiles (texturas pequeñas hechas por código).
-    Enter o R también reintentan. **Escondido:** `HidingSpot` oscurece la
-    pantalla dejando solo una rendija vertical que «respira» (la grieta entre
-    las puertas) y un aviso «[E] salir», para que se note que estás dentro.
--   **Monstruo, etapa 7 — sonidos y sustos (rama `feat/monster-ai`):**
-    `Tools > Escape > Setup Monster Audio And Scares`
-    (`SetupMonsterAudioAndScares.cs`) añade `MonsterAudio` al `Monster` y
-    `ScareDirector`, `AmbientAudio` y `FearAudio` a `GameFlow`, y comprueba
-    AudioListener, puntos de patrulla y puertas. Todos los sonidos son
-    procedurales (`ProceduralSounds`: chillido, clic, pasos x3, respiración,
-    gruñido, latido, lluvia, zumbido, crujido, golpe sordo; sin paquetes),
-    volumen moderado (`masterVolume` 0.8 en cada componente).
-    `MonsterAudio`: pasos 3D (más rápidos al correr), respiración que se oye
-    cerca (más al cazar), gruñido fuerte al empezar la persecución, gruñido
-    corto al investigar y ocasional al patrullar; las paredes lo amortiguan
-    (filtro paso bajo). `AmbientAudio`: lluvia, zumbido de la casa, crujidos y
-    golpes a 12-28 u del jugador (solo ambiente, el monstruo no los oye).
-    `FearAudio`: latido que acelera y sube con la cercanía y el estado del
-    monstruo (escondido con el monstruo cerca, máximo).
-    `ScareDirector` (no teletransporta ni hace trampa; pide al monstruo real
-    que vaya a un sitio con el nuevo estado `Scripted` de `MonsterBrain`):
-    «Puerta entreabierta» (se queda detrás de la puerta de dormitorio,
-    estudio o baño, que `Door.SetAjar` deja abierta una rendija; emboscada si
-    te acercas), «Vistazo» (aparece al fondo y desaparece tras verlo 1.6 s,
-    patrullando lejos 25 s), «Vigila» (quieto en una habitación oscura,
-    emboscada a menos de 6.5 u) y «Ronda» (1 min rondando cerca sin mostrarse).
-    Reglas: primer susto a los ~35-55 s, 55-95 s entre sustos, 70 s de calma
-    tras una persecución, nunca si estás escondido, nunca dos iguales
-    seguidos, máx. 26 s por susto, y cualquier persecución, ruido o captura lo
-    cancela. `MonsterBrain.StateChanged` avisa de los cambios de estado. En el
-    Editor, B provoca un susto al instante; los sustos se anotan en la Console
-    con `[Susto]`.
-    **Corrección del audio:** el `AudioListener` de la cámara se desactiva y
-    se crea `ListenerRig` (en `AmbientAudio.Start`) en la cabeza del jugador,
-    girado como la cámara, porque en la vista isométrica la cámara está a ~20
-    u y los sonidos 3D del monstruo llegaban casi mudos. `PlayerFootsteps`
-    (también creado por `AmbientAudio`) da sonido a los pasos del jugador
-    (suaves al andar, más fuertes y rápidos al correr). Respiración y pasos del
-    monstruo más fuertes y zona de volumen completo más ancha (6 u).
--   **Monstruo, etapa 8 — pruebas de comportamiento (rama `feat/monster-ai`):**
-    `Tools > Escape > Run Monster Behavior Tests` (`RunMonsterBehaviorTests.cs`
-    + `Assets/Scripts/Testing/MonsterBehaviorTests.cs`, solo existe en el
-    Editor) entra en Play Mode, acelera el tiempo x5 y prueba con el monstruo
-    real: 1) patrulla (lugares distintos, ruta variada, atascos), 2) sentidos
-    (tiempo en notar al jugador quieto a distintas distancias, con y sin
-    linterna, de espaldas, escondido y tras una pared), 3) persecución →
-    búsqueda → patrulla, 4) escondites (encuentra al que vio entrar y NO al que
-    no vio entrar) y 5) huida corriendo con el monstruo 8 m detrás. Escribe el
-    informe en la Console y en `docs/monster_behavior_report.txt` ([ok] / [WARN]
-    / [FAIL]). No tocar teclado ni ratón mientras corre (~3-4 min).
-    `MonsterBrain.ResetToPatrol()` y `MonsterSenses.ResetAwareness()` existen
-    solo para estas pruebas.
--   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
-    (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
-    MSAA 2x en el asset URP activo (cambio global, para quitar el
-    parpadeo de bordes lejanos) y luz ambiente algo más alta
-    (`AmbientColor`, también en `ApplyNightLighting`). FOV de primera
-    persona 62. Ratón de primera persona: usa el Input System si hay
-    ratón, clic para capturarlo, flechas como alternativa.
+Orden del monstruo: Build Monster > Navigation > Brain > Senses > Hiding
+And Capture > Audio And Scares. Cambiar el modelo: editar
+`tools/monster/generate_monster.py`, ejecutarlo
+(`python tools/monster/generate_monster.py --preview imagen.png` dibuja el
+resultado sin abrir Unity) y repetir Build Monster.
 
--   **Dos vistas de cámara (permanente, a petición del usuario):**
-    `CameraViewSwitch.cs` (en `Assets/Scripts/Camera/`) se añade solo a
-    `Main Camera` al pulsar Play. `V` alterna entre primera persona
-    (ratón para mirar, cápsula oculta, linterna hacia donde se mira) y la
-    cámara isométrica fija, que se restaura igual. Arranca en primera
-    persona (`Start In First Person`). La cámara isométrica sigue siendo
-    la base del diseño del juego.
--   **Techo del porche eliminado:** `Tools > Escape > Remove Porch Roof`
-    borra `Porch_Roof`; `BuildLevel1House.cs` ya no lo crea.
--   **Ventanas:** brillo azul más fuerte en el cristal y dos ventanas
-    nuevas en la pared norte del salón (`Build Window Moonlight`).
--   **Luz de luna en las ventanas:** `Tools > Escape > Build Window
-    Moonlight` añade a cada `Window` una luz Spot azul tenue sin sombras
-    (hijo `Moonlight`) y más brillo en el cristal. Si se reconstruye el
-    Decor, volver a ejecutarlo. Cuidado con el límite de luces por objeto
-    de URP (hay lámparas, TV y linterna además).
--   **Puertas interiores:** `Tools > Escape > Build Interior Doors` crea
-    `Door_Bedroom`, `Door_Study` y `Door_Bathroom` en el grupo `Doors`
-    (script `Door` + `Interactable`, `E` abre/cierra, hoja con colisión).
-    Los huecos del pasillo y la cocina siguen abiertos; la entrada se
-    reserva para la puerta de salida con llave.
+### 5.2 Hecho y probado por el usuario
 
--   **Paredes de casa de muñecas:** `Tools > Escape > Apply Wall Height
-    (Dollhouse)` (`ApplyWallCutaway.cs`) dibuja bajas (0.5 de 3, ~1 m
-    reales) solo las paredes sur (`Wall_Front_*`) y oeste (`Wall_West_*`);
-    las interiores y las del norte/este quedan completas (el usuario
-    probó bajarlas todas y prefirió dejarlas como estaban). La pared
-    completa sigue como sombra invisible y mantiene su colisión. Se
-    ocultan solo los dinteles de paredes bajas y se apagan las ventanas
-    sobre paredes bajas (las demás se encienden). Para bajar más paredes,
-    añadir su prefijo a `LowWallPrefixes`.
--   **Llave aleatoria en muebles:** `Tools > Escape > Setup Random Key
-    Containers` añade `Interactable` + `KeyContainer` a nevera, cajones y
-    armarios (no a los `HideSpot_*`, reservados para esconderse) y crea
-    `KeySpawner`. Al empezar, elige un mueble al azar. `E` abre y cierra
-    el mueble (`OpenablePart` anima las piezas `door*`/`drawer*` del
-    modelo: puertas giran sobre su borde exterior, cajones se deslizan);
-    la primera vez que se abre se descubre si tiene la llave, que pasa
-    directo a la barra (`PlayerInteractor.ShowMessage` muestra «No hay
-    nada aquí»). Volver a ejecutar el menú tras cambios en los muebles.
--   Llave más grande (`PickupScale` = 5), aviso sobre el objeto y soltar
-    objetos con selección.
+-   **Casa** en L (escala x2, `World`), muebles Kenney, texturas
+    procedurales, noche oscura, ventanas con luz de luna, 3 puertas con
+    bisagra (`E`), paredes sur/oeste bajas (efecto casa de muñecas), sin
+    techo del porche.
+-   **Jugador** (cápsula): `PlayerMovement`, `PlayerRun` (`Shift`), pasos con
+    sonido (`PlayerFootsteps`) y ruido para el monstruo (`PlayerNoise`).
+-   **Cámaras**: isométrica fija y primera persona (`CameraViewSwitch`, `V`).
+    `WallOcclusion` está apagado a propósito.
+-   **Interacción** (`Interactable` + `PlayerInteractor`, aviso flotante
+    «[E] ...») y **barra de objetos** (`PlayerItems`, iconos en
+    `Assets/UI/Icons/`, selección y `G`).
+-   **Linterna** y **llave** recogibles; la llave está en un mueble al azar
+    (`KeySpawner`, `KeyContainer`, `OpenablePart`).
+-   **Monstruo** (`Assets/Scripts/Enemy/`): modelo Low Poly orgánico y
+    animación procedural (`MonsterAnimator`); navegación (`MonsterNavigation`:
+    abre puertas, se detiene 0.7 s ante una cerrada, avisa si se atasca);
+    cerebro `MonsterBrain` con estados Patrol, Investigate, Chase, Search,
+    Capture y Scripted; sentidos `MonsterSenses` (conciencia gradual por
+    distancia, campo de visión 110°, 3 rayos, linterna, correr, escondido;
+    oído por `NoiseSystem`); escondites `HidingSpot` (rendija de la puerta
+    en pantalla); captura `CaptureSequence` (jumpscare, pantalla de derrota
+    con la cara del monstruo y botón Reintentar); sonidos procedurales
+    (`ProceduralSounds`, `MonsterAudio`, `AmbientAudio`, `FearAudio`,
+    `ListenerRig`) y sustos controlados (`ScareDirector`: puerta
+    entreabierta, vistazo, vigila, ronda).
+-   `GameReset` restablece tiempo y estado compartido al recargar la escena.
 
-Pendiente de hacer: puerta de salida, llave aleatoria, criatura,
-captura/reintento, pausa, niveles 2 y 3, modelo Low Poly del protagonista
-(la cápsula basta por ahora).
+### 5.3 Valores de equilibrio (ajustables en el Inspector)
 
-## 6. Estructura prevista
+Jugador: andar 4, correr 5.4. Monstruo: caminar 2.4, investigar 3.0,
+buscar 3.5, perseguir 5.6 (arranca al 75 % y llega al 100 % en 0.7 s).
+Detección: alcance 12 u en oscuridad y 24 u con linterna; pegado
+(< 3.5 u) te nota aunque estés de espaldas; parado se tarda el doble, corriendo
+la mitad. Pierde la persecución a los 2.5 s sin verte; busca ~17 s. Sustos:
+primero a los ~35-55 s, luego cada 55-95 s, calma de 70 s tras una
+persecución, nunca si estás escondido.
+
+### 5.4 Pruebas automáticas (etapa 8)
+
+`Tools > Escape > Run Monster Behavior Tests` (`MonsterBehaviorTests`, solo
+en el Editor) corre el monstruo real en Play Mode a tiempo x5 (~4-5 min, no
+tocar teclado ni ratón) y escribe `docs/monster_behavior_report.txt`.
+Prueba: patrulla (lugares distintos, atascos, rutas), sentidos (tiempo en
+notar al jugador por distancia, linterna, espalda, escondido y 8 lugares tras
+paredes/puertas), persecución > búsqueda > patrulla, escondites (encuentra al
+que vio entrar, en los 4 escondites, y no al que no vio entrar) y una huida
+corriendo. Último informe: 33 correctas y 1 fallo (la ducha: el monstruo vio
+entrar al jugador pero se rindió antes de llegar, porque por el camino real
+está lejos). Se corrigió en `MonsterBrain` (va primero al escondite que vio
+y no se rinde sin abrirlo, hasta +45 s). **Pendiente de repetir las
+pruebas para confirmarlo.**
+
+### 5.5 Pendiente
+
+-   Repetir las pruebas automáticas y confirmar los 4 escondites.
+-   Puerta de salida de la casa (entrada, `z = -6`) que solo abre con la
+    llave; aviso al soltar/usar la llave.
+-   Transición al nivel 2 y niveles 2 y 3 (fusibles, generador, componentes,
+    radio, bosque, final «¡HAS SOBREVIVIDO!»).
+-   Pausa.
+-   Modelo Low Poly del protagonista (la cápsula basta por ahora).
+-   Texto de depuración «Monstruo: ...» arriba a la izquierda
+    (`MonsterBrain.showDebug`): quitarlo antes de entregar.
+
+### 5.6 Cosas a tener en cuenta
+
+-   `LowPolyMonsterCreator.cs` (aportado por el usuario) es un generador
+    alternativo con primitivas, sin rig; no se usa. Se puede borrar.
+-   La escena `Level1_House` está en Build Settings (hace falta para
+    Reintentar y para exportar).
+-   Guardar la escena (Ctrl+S) tras cada menú de Setup: añaden objetos.
+-   Si un script nuevo no aparece en Unity (error `type ... could not be
+    found`), usar Assets > Refresh o reimportar el script.
+
+## 6. Estructura del proyecto
 
 ``` text
 Assets/
-├── Scenes/
+├── Scenes/            Level1_House
 ├── Scripts/
-│   ├── Player/
-│   ├── Camera/
-│   ├── Enemy/
-│   ├── Interaction/
-│   ├── Level/
-│   └── UI/
-├── Materials/
-├── Models/
-├── Prefabs/
-├── Textures/
-├── Audio/
-├── Animations/
-└── UI/
+│   ├── Player/        movimiento, correr, ruido, pasos, estado
+│   ├── Camera/        cámara isométrica, vista, oclusión de paredes
+│   ├── Enemy/         monstruo: cerebro, sentidos, navegación, audio, sustos
+│   ├── Interaction/   interacción, objetos, puertas, muebles, escondites
+│   ├── Level/         reinicio, sonidos procedurales, ambiente, oyente
+│   ├── UI/            captura y pantalla de derrota
+│   └── Testing/       pruebas del monstruo (solo Editor)
+├── Editor/            menús Tools > Escape (construcción y Setup)
+├── Models/            muebles Kenney y el monstruo (mallas y datos)
+├── Materials/  Textures/  UI/  Navigation/  Settings/
+docs/reference/        imagen de referencia del monstruo y su render
+tools/monster/         generate_monster.py (genera el monstruo)
 ```
-
-No es necesario crear todas las subcarpetas desde el principio. Crear
-cada una cuando se necesite.
 
 ## 7. Límites técnicos del equipo
 
@@ -393,6 +264,15 @@ aplicaciones pesadas si Unity consume demasiada memoria.
 12. No introducir mecánicas fuera del alcance acordado.
 13. No afirmar que algo funciona hasta que haya sido probado.
 
+### Git
+
+Ramas: `main` (estable), `develop` (trabajo) y una rama por tarea
+(`feat/...`) que sale de `develop` y vuelve a él con un Pull Request.
+Commits en inglés, estilo Conventional Commits (`feat:`, `fix:`, `chore:`,
+`docs:`, `test:`...), sin línea de coautor. Solo una rama a la vez debería
+tocar la escena `Level1_House.unity` (cambia en cada guardado y los
+conflictos son difíciles).
+
 ## 9. Preferencias de colaboración
 
 El usuario prefiere: - Respuestas en español. - Guía paso a paso y
@@ -410,18 +290,17 @@ cuando haga falta.
 
 Actualizar esta lista al terminar cada paso.
 
-1.  [hecho] Sistema de interacción con `E`.
-2.  [hecho] Linterna como objeto recogible (falta ubicación/modelo final).
-3.  [en curso] Barra de objetos en pantalla (`PlayerItems`).
-4.  [en curso] Llave en el estudio; aparece en la barra al recogerla.
-5.  [en curso] Llave aleatoria escondida en muebles (`KeySpawner`).
-6.  Puerta de salida que solo abre con la llave (entrada, `z = -6`).
-7.  Incorporar la criatura y su IA básica (máquina de estados).
-8.  Implementar captura, reintento y transición de nivel.
-9.  Pausa.
-10. Reutilizar sistemas en los niveles 2 y 3.
-11. [en curso] Botar y recoger la linterna (adelantado por el usuario).
-12. Modelo Low Poly del protagonista y la criatura.
+1.  [hecho] Interacción, objetos, barra, linterna, llave aleatoria, puertas,
+    ventanas, escondites y casa a escala.
+2.  [hecho] Monstruo completo: modelo, navegación, cerebro, sentidos,
+    persecución y búsqueda, escondites, captura y reintento, sonidos y sustos.
+3.  [en curso] Pruebas de comportamiento: repetir y confirmar la corrección
+    de la ducha.
+4.  Puerta de salida con llave y final del nivel 1.
+5.  Pausa.
+6.  Nivel 2 (el sótano) y nivel 3 (el bosque), reutilizando los sistemas.
+7.  Modelo Low Poly del protagonista.
+8.  Quitar los textos de depuración y revisar rendimiento en Intel UHD.
 
 No avanzar a nuevas mecánicas mientras existan errores de compilación o
 el sistema actual no esté probado.

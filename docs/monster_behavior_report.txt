@@ -3,24 +3,24 @@
 Patrol points: 13, hiding places: 4, doors: 3
 
 --- 1. Patrol (240 s) ---
-Visited 14 stops, 11 different places of 13. Route: Salon_Centro > Salon_Entrada > Pasillo_Sur > Bano > Salon_Norte > Pasillo_Sur > Estudio > Salon_Entrada > Dormitorio > Cocina_Este > Cocina > Pasillo_Norte > Bano > Comedor
+Visited 14 stops, 10 different places of 13. Route: Pasillo_Sur > Dormitorio_Fondo > Comedor > Pasillo_Sur > Bano > Dormitorio > Pasillo_Sur > Cocina_Este > Salon_Entrada > Estudio > Pasillo_Norte > Salon_Norte > Comedor > Cocina_Este
 Times stuck: 0. Doors it opened: 3 of 3. Repeated 3-place sequences: 0
-  [ok]   Patrol covers the house: 11 different places in 240 s (expected 8 or more).
+  [ok]   Patrol covers the house: 10 different places in 240 s (expected 8 or more).
   [ok]   Patrol does not get stuck: 0 time(s) (expected 0).
   [ok]   Patrol route changes: 0 repeated 3-place sequence(s) (expected 1 or fewer).
 
 --- 2. Senses: time to notice a player who stands still, in front of the monster ---
-  [ok]   dark, 4 m in front: noticed in 3,3 s (expected within 4 s)
+  [ok]   dark, 4 m in front: noticed in 3,4 s (expected within 4 s)
   [ok]   dark, 8 m in front: noticed in 6,7 s (expected within 12 s)
   [ok]   dark, 10 m in front (near its limit of 12 m): noticed in 13,4 s (expected within 30 s)
   [ok]   dark, 16 m in front (too far in the dark): NOT noticed in 30 s (awareness reached 0,00) (expected: never)
   [ok]   flashlight, 8 m in front: noticed in 2,5 s (expected within 8 s)
-  [ok]   flashlight, 16 m in front: noticed in 4,9 s (expected within 20 s)
+  [ok]   flashlight, 16 m in front: noticed in 4,8 s (expected within 20 s)
   [ok]   flashlight, 20 m in front (near its limit of 24 m): noticed in 9,5 s (expected within 30 s)
   [ok]   flashlight, 32 m in front (too far): NOT noticed in 30 s (awareness reached 0,00) (expected: never)
   [ok]   dark, 8 m BEHIND it: NOT noticed in 30 s (awareness reached 0,00) (expected: never)
   [ok]   dark, 3 m behind it (it feels him): noticed in 0,8 s (expected within 4 s)
-  [ok]   dark, 5 m in front but HIDDEN: NOT noticed in 30 s (awareness reached 0,39) (expected: never)
+  [ok]   dark, 5 m in front but HIDDEN: NOT noticed in 30 s (awareness reached 0,42) (expected: never)
   [ok]   dark, 6 m away but behind a real WALL or door (spot 1 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
   [ok]   dark, 6 m away but behind a real WALL or door (spot 2 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
   [ok]   dark, 6 m away but behind a real WALL or door (spot 3 of 8): NOT noticed in 20 s (awareness reached 0,00) (expected: never)
@@ -38,14 +38,17 @@ State changes: Patrol@0.0s  Chase@0.1s  Search@3.7s  Patrol@21.2s
   [ok]   Search duration 17,5 s is within the expected 8 to 26 s.
 
 --- 4. Hiding ---
-  [FAIL] It FINDS a player it saw go in - it did not find him in 60 s.
-  [ok]   It does NOT find a player it did not see go in (he hid 35 m away from where it lost him) - 50 s without finding him.
+  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_LivingRoom (the monster started at Salon_Norte, 21 m away; he was last seen 4 m from it) after 11,3 s.
+  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_Study (the monster started at Cocina, 19 m away; he was last seen 4 m from it) after 16,9 s.
+  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_Bedroom (the monster started at Pasillo_Sur, 24 m away; he was last seen 4 m from it) after 12,2 s.
+  [FAIL] It did NOT find a player it saw go into HideSpot_Shower_Bathroom (the monster started at Cocina, 21 m away; he was last seen 4 m from it) in 60 s. States: Chase@0.1s Search@3.6s Patrol@21.0s
+  [ok]   It does NOT find a player it did not see go in (he hid 50 m away from where it lost him) - 50 s without finding him.
 
 --- 5. Escape: the player runs, the monster starts 8 m behind ---
-Run of 53 m at 5,4 m/s; monster chase speed 5,6 m/s. Gap every 2 s: 9,8 9,0 8,6 8,2 8,3 
-Result: reached the goal after 9,5 s without being caught. Smallest gap: 8,0 m. State changes: Chase@0.1s
+Run of 53 m at 5,4 m/s; monster chase speed 5,6 m/s. Gap every 2 s: 9,7 9,0 8,6 8,2 8,1 
+Result: reached the goal after 9,5 s without being caught. Smallest gap: 7,8 m. State changes: Chase@0.1s
   [ok]   A straight run is not hopeless: not caught.
-  [ok]   The monster really chases: smallest gap 8,0 m (a gap that stays at 8 m would mean it does not chase).
+  [ok]   The monster really chases: smallest gap 7,8 m (a gap that stays at 8 m would mean it does not chase).
   [ok]   The monster is at least as fast as the running player (5,6 vs 5,4 m/s).
 
-SUMMARY: 30 ok, 0 warnings, 1 failures.
+SUMMARY: 33 ok, 0 warnings, 1 failures.
