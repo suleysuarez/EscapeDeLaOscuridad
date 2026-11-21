@@ -1,0 +1,63 @@
+# --- Unity: carpetas generadas automaticamente ---
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# --- Recuperacion automatica de escenas de Unity ---
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+
+# --- Archivos de IDE generados (Visual Studio / Rider / VS Code) ---
+/.vs/
+/.vscode/
+/.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+.vsconfig
+
+# --- Archivos generados por Unity ---
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# --- Cache de paquetes y Addressables ---
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# --- Credenciales y secretos (nunca subir) ---
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.keystore
+credentials.json
+
+# --- Configuracion local de Claude Code ---
+.claude/settings.local.json
+
+# --- Sistema operativo ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
