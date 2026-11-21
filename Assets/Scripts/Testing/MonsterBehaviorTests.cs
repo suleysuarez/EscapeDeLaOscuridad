@@ -462,11 +462,22 @@ public class MonsterBehaviorTests : MonoBehaviour
 
             float captureTime = -1f;
             t = 0f;
+            float nextTrace = 5f;
+            StringBuilder trace = new StringBuilder();
+
             while (t < 60f)
             {
                 yield return null;
                 t += Time.deltaTime;
                 if (brain.State == MonsterBrain.MonsterState.Capture) { captureTime = t; break; }
+
+                // Where is the monster every 5 s, and how far from the hiding place?
+                if (t >= nextTrace)
+                {
+                    trace.Append("t" + Mathf.RoundToInt(t) + ":" + Mathf.RoundToInt(Flat(nav.transform.position, hs.position)) + "m "
+                                 + (nav.IsStuck ? "STUCK " : ""));
+                    nextTrace += 5f;
+                }
             }
 
             EndStateLog();
@@ -475,7 +486,12 @@ public class MonsterBehaviorTests : MonoBehaviour
                            + " m away; he was last seen " + Mathf.RoundToInt(Flat(seenAt, hs.position)) + " m from it)";
 
             if (captureTime >= 0f) Judge(true, false, "It FINDS a player it saw go into " + where + " after " + captureTime.ToString("0.0") + " s.");
-            else Judge(false, false, "It did NOT find a player it saw go into " + where + " in 60 s. States: " + string.Join(" ", stateLog));
+            else
+            {
+                Judge(false, false, "It did NOT find a player it saw go into " + where + " in 60 s. States: " + string.Join(" ", stateLog));
+                report.AppendLine("      diagnosis: " + brain.DescribeSearch());
+                report.AppendLine("      distance of the monster to the hiding place over time: " + trace);
+            }
         }
 
         Transform spot = hideSpots[0];

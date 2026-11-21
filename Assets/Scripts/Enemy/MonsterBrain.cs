@@ -524,12 +524,8 @@ public class MonsterBrain : MonoBehaviour
 
         for (int i = 0; i < near.Count && i < hideSpotsToCheck + (PlayerStatus.MonsterSawEntering ? 1 : 0); i++)
         {
-            NavMeshHit hit;
-            if (NavMesh.SamplePosition(near[i].position, out hit, 8f, NavMesh.AllAreas)
-                && Vector3.Distance(hit.position, near[i].position) < 6f)
-            {
-                AddSearchStop(hit.position, near[i]);
-            }
+            Vector3 approach;
+            if (FindApproach(near[i], out approach)) AddSearchStop(approach, near[i]);
         }
 
         // It saw him go in: it goes straight to that hiding place (before anything else), and it will not
@@ -562,6 +558,53 @@ public class MonsterBrain : MonoBehaviour
                 }
             }
         }
+    }
+
+    // Where the monster stands to open a hiding place: a point of the NavMesh in front of it (or at its sides, or
+    // the nearest one) that the monster can really walk to. The nearest point alone may be on the other side of a
+    // wall, or on a little island that cannot be reached.
+    bool FindApproach(Transform spot, out Vector3 approach)
+    {
+        Vector3[] candidates =
+        {
+            spot.position + spot.forward * 3f,
+            spot.position + spot.right * 3f,
+            spot.position - spot.right * 3f,
+            spot.position - spot.forward * 3f,
+            spot.position
+        };
+
+        foreach (Vector3 c in candidates)
+        {
+            NavMeshHit hit;
+            if (!NavMesh.SamplePosition(c, out hit, 4f, NavMesh.AllAreas)) continue;
+            if (Vector3.Distance(hit.position, spot.position) > 6f) continue;
+
+            NavMeshPath path = new NavMeshPath();
+            if (nav.Agent.CalculatePath(hit.position, path) && path.status == NavMeshPathStatus.PathComplete)
+            {
+                approach = hit.position;
+                return true;
+            }
+        }
+
+        approach = Vector3.zero;
+        return false;
+    }
+
+    // What the last search plan was (for the behavior tests and for debugging).
+    public string DescribeSearch()
+    {
+        string text = "search plan (" + searchPlan.Count + " stops, stopped at " + searchIndex + "): ";
+
+        for (int i = 0; i < searchPlan.Count; i++)
+        {
+            SearchStop stop = searchPlan[i];
+            text += "[" + i + (stop.hideSpot != null ? " hide:" + stop.hideSpot.name : "") + " "
+                    + stop.position.x.ToString("0") + "," + stop.position.z.ToString("0") + "] ";
+        }
+
+        return text + " mustInspect=" + (mustInspect != null ? mustInspect.name : "no");
     }
 
     void AddSearchStop(Vector3 position, Transform hideSpot)
