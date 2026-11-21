@@ -130,6 +130,14 @@ public static class BuildPlayer
         // The model is the last child, so "Flashlight" (the light) stays the first one and keeps being found first.
         model.transform.SetAsLastSibling();
 
+        // ---- the Halo (a soft warm light that follows the player) was inside his body: it goes above and in front
+        Transform halo = player.transform.Find("Halo");
+        if (halo != null)
+        {
+            Undo.RecordObject(halo, "Move halo");
+            halo.localPosition = new Vector3(0f, 2.3f, 0.7f);
+        }
+
         // ---- the light of the flashlight goes to the lens (same direction, so it still points ahead) ----
         string lightNote = "";
         Transform flashlight = player.transform.Find("Flashlight");
@@ -199,6 +207,8 @@ public static class BuildPlayer
         result["skin"] = Textured("skin", 0.18f);
         result["face"] = Textured("face", 0.18f);
 
+        result["eyewhite"] = Flat("eyewhite", new Color(0.93f, 0.91f, 0.87f), 0.3f);
+        result["iris"] = Flat("iris", new Color(0.18f, 0.12f, 0.09f), 0.5f);
         result["sole"] = Flat("sole", new Color(0.11f, 0.095f, 0.085f), 0.1f);
         result["metal"] = Flat("metal", new Color(0.17f, 0.18f, 0.2f), 0.55f);
 
@@ -231,6 +241,13 @@ public static class BuildPlayer
         mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
         mat.SetFloat("_Smoothness", smoothness);
         mat.SetFloat("_Metallic", 0f);
+
+        // A faint glow of its own colour (12 %), so the clothes never turn into a black silhouette at night.
+        Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+        mat.EnableKeyword("_EMISSION");
+        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        mat.SetTexture("_EmissionMap", texture);
+        mat.SetColor("_EmissionColor", new Color(0.12f, 0.12f, 0.12f));
         EditorUtility.SetDirty(mat);
         return mat;
     }

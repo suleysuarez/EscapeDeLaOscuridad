@@ -94,22 +94,30 @@ def build_meshes():
     sphere(m, (0.088, 0.085, -0.002), 0.008, 0.026, 0.017, lat=3, sides=6)
     jitter(m, 0.0007, 21)
 
+    # Eyeballs: a white sphere in each socket with a dark iris looking a little to the side, so the eyes are seen
+    # even from far away (the painted face alone was too small).
+    m = new("EyeWhite", "eyewhite")
+    n = new("Iris", "iris")
+    for sx in (-1.0, 1.0):
+        sphere(m, (FACE["eye_x"] * sx, FACE["eye_y"], 0.099), 0.0150, 0.0112, 0.0125, lat=4, sides=8)
+        sphere(n, (FACE["eye_x"] * sx + 0.0035, FACE["eye_y"], 0.1085), 0.0072, 0.0080, 0.0050, lat=3, sides=8)
+
     m = new("Neck", "skin")
     profile_loft(m, (0, -0.07, 0), (0, 0.08, 0.004), [(0.0, 0.050, 0.046, 0, 0), (1.0, 0.044, 0.042, 0, 0)], 4, sides=10)
 
     # Short, messy, dark brown hair: a cap that leaves the face free, and locks that stick out.
     m = new("Hair", "hair")
     hc = np.array([0.0, 0.113, 0.004])
-    sphere(m, hc, 0.101, 0.137, 0.126, lat=5, sides=14)
+    sphere(m, hc, 0.108, 0.146, 0.134, lat=5, sides=14)
     cut(m, lambda c: c[1] < 0.078 + 0.020 * math.sin(7.0 * math.atan2(c[0], c[2])) or (c[2] > 0.040 and c[1] < 0.148))
     rng = np.random.default_rng(3)
-    for k in range(16):                                       # messy locks over the whole cap, lying down
+    for k in range(30):                                       # messy locks over the whole cap, lying down
         ang = rng.uniform(0, 2 * math.pi)
         phi = rng.uniform(0.25, 1.25)                         # angle from the top of the head
         base = hc + np.array([math.cos(ang) * 0.098 * math.sin(phi), 0.135 * math.cos(phi), math.sin(ang) * 0.122 * math.sin(phi)])
         normal = unit(base - hc)
         direction = normal + np.array([rng.uniform(-0.3, 0.3), rng.uniform(-0.45, -0.05), rng.uniform(-0.3, 0.3)])
-        tuft(m, base, direction, rng.uniform(0.030, 0.050), rng.uniform(0.016, 0.022))
+        tuft(m, base, direction, rng.uniform(0.036, 0.060), rng.uniform(0.020, 0.028))
     for k, x in enumerate((-0.052, -0.018, 0.018, 0.053)):     # fringe over the forehead
         tuft(m, (x, 0.158, 0.112), (x * 1.6, -0.35, 0.9), 0.040 + 0.012 * (k % 2), 0.018)
     for sx in (-1.0, 1.0):                                     # sideburns
@@ -257,6 +265,8 @@ def build_rig():
     P("NeckMesh", "Neck", "Neck", "skin")
     P("HeadMesh", "Head", "Head", "face", scale=HEAD_SCALE)
     P("Hair", "Head", "Hair", "hair", scale=HEAD_SCALE)
+    P("EyeWhite", "Head", "EyeWhite", "eyewhite", scale=HEAD_SCALE)
+    P("Iris", "Head", "Iris", "iris", scale=HEAD_SCALE)
 
     for side, sign in (("L", -1.0), ("R", 1.0)):
         # the right arm holds the flashlight forward and low; the left one hangs relaxed
@@ -336,17 +346,17 @@ def export_mesh(mesh):
 
 # material -> (file, base color, wear). Slightly desaturated, like the rest of the game.
 CLOTH = {
-    "jacket": ("Tex_PlayerJacket.png", (60, 66, 44), 0.6),
-    "tee": ("Tex_PlayerTee.png", (34, 34, 38), 0.25),
-    "pants": ("Tex_PlayerPants.png", (50, 50, 55), 0.45),
-    "boots": ("Tex_PlayerBoots.png", (86, 60, 42), 0.6),
-    "pack": ("Tex_PlayerPack.png", (58, 40, 30), 0.5),
-    "hair": ("Tex_PlayerHair.png", (46, 30, 21), 0.3),
-    "skin": ("Tex_PlayerSkin.png", (200, 156, 128), 0.12),
+    "jacket": ("Tex_PlayerJacket.png", (96, 106, 64), 0.7),
+    "tee": ("Tex_PlayerTee.png", (58, 60, 70), 0.3),
+    "pants": ("Tex_PlayerPants.png", (66, 66, 74), 0.6),
+    "boots": ("Tex_PlayerBoots.png", (120, 82, 54), 0.6),
+    "pack": ("Tex_PlayerPack.png", (92, 62, 42), 0.55),
+    "hair": ("Tex_PlayerHair.png", (70, 46, 30), 0.3),
+    "skin": ("Tex_PlayerSkin.png", (214, 168, 138), 0.12),
 }
 TEXTURE_FILES = {k: v[0] for k, v in CLOTH.items()}
 TEXTURE_FILES["face"] = "Tex_PlayerFace.png"
-FLAT = {"sole": (28, 24, 22), "metal": (44, 46, 52), "lens": (255, 236, 170)}
+FLAT = {"sole": (28, 24, 22), "metal": (44, 46, 52), "lens": (255, 236, 170), "eyewhite": (238, 232, 222), "iris": (46, 30, 22)}
 
 
 def cloth_texture(size, color, wear, rng):
