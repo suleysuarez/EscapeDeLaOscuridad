@@ -19,8 +19,13 @@ public static class ApplyNightLighting
     const float MoonIntensity = 0.02f;
 
     static readonly Color HaloColor = new Color(1f, 0.8f, 0.55f);
-    const float HaloIntensity = 1f;
-    const float HaloRange = 5f;
+    const float HaloIntensity = 2.2f;
+    const float HaloRange = 7f;
+
+    // Flashlight cone: wide, and tilted down enough to light the floor close to the player.
+    const float FlashlightOuterAngle = 95f;
+    const float FlashlightInnerAngle = 45f;
+    const float FlashlightPitch = 22f;
 
     // 0 = low (256), 1 = medium (512), 2 = high (1024) shadow map for the flashlight.
     const int FlashlightShadowTier = 1;
@@ -75,7 +80,12 @@ public static class ApplyNightLighting
             Light flashlight = flashlightObject.GetComponent<Light>();
             Undo.RecordObject(flashlight, "Night flashlight");
             flashlight.shadows = LightShadows.Hard;
+            flashlight.spotAngle = FlashlightOuterAngle;
+            flashlight.innerSpotAngle = FlashlightInnerAngle;
             SetShadowTier(flashlight, FlashlightShadowTier);
+
+            Undo.RecordObject(flashlight.transform, "Night flashlight pitch");
+            flashlight.transform.localRotation = Quaternion.Euler(FlashlightPitch, 0f, 0f);
         }
 
         // Halo: small warm point light that follows the player (no shadows).
