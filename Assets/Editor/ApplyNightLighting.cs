@@ -14,9 +14,9 @@ public static class ApplyNightLighting
     const string SceneName = "Level1_House";
 
     // Tunable values.
-    static readonly Color AmbientColor = new Color(0.004f, 0.005f, 0.009f);
+    static readonly Color AmbientColor = new Color(0.009f, 0.012f, 0.021f);
     static readonly Color MoonColor = new Color(0.45f, 0.55f, 0.85f);
-    const float MoonIntensity = 0.01f;
+    const float MoonIntensity = 0.02f;
 
     static readonly Color HaloColor = new Color(1f, 0.8f, 0.55f);
     const float HaloIntensity = 1f;
