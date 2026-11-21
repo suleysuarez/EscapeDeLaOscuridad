@@ -4,20 +4,23 @@ using UnityEngine;
 using UnityEngine.AI;
 
 // The brain of the monster: a finite state machine that decides WHERE to go and WHAT to do.
-// MonsterNavigation only moves it; the senses (next stage) feed the brain through three calls:
-//   ReportPlayerSeen(position)   every frame the monster sees the player
+// MonsterNavigation only moves it; MonsterSenses feeds the brain through two calls:
+//   ReportPlayerSeen(position)   every moment the monster sees the player
 //   HearNoise(position, loud)    a noise happened somewhere
-//   (the brain forgets the player by itself when it stops receiving ReportPlayerSeen)
+// (the brain forgets the player by itself when it stops receiving ReportPlayerSeen)
 //
 // States:
 //   Patrol       walks to patrol points picked at random, stops to look around
-//   Investigate  reacts to a noise, goes to it and looks around
-//   Chase        runs after the player
-//   Search       goes to where it last saw the player and checks the surroundings
-//   Capture      has reached the player
+//   Investigate  reacts to a noise, goes to it (a little cautious) and looks around
+//   Chase        runs after the player. It aims where the player is GOING (not only where he is),
+//                starts a bit slower and speeds up, and loses time opening closed doors.
+//   Search       it lost the player: a short pause of confusion, then it goes to the last known
+//                position, to where the player was heading, to the hiding places nearby (it stays a
+//                few seconds in front of each) and to a few random places around. A longer chase means
+//                a longer, more thorough search. Then it goes back to patrol.
+//   Capture      has reached the player (or found him hidden)
 //
-// Debug keys (Editor only): N = a noise at the player's position, C = the monster "sees" the player
-// (toggle). They stand in for the senses until the next stage.
+// Debug keys (Editor only): N = a noise at the player's position, C = the monster "sees" the player (toggle).
 [RequireComponent(typeof(MonsterNavigation))]
 [DefaultExecutionOrder(10)] // after MonsterNavigation.Start, which puts the agent on the NavMesh
 public class MonsterBrain : MonoBehaviour
@@ -34,18 +37,33 @@ public class MonsterBrain : MonoBehaviour
 
     [Header("Investigate")]
     public float reactTime = 0.9f;
+    [Tooltip("Speed while going to a noise, as a multiple of the walking speed (a little cautious).")]
+    public float investigateSpeedFactor = 1.25f;
     public Vector2 lookAroundTime = new Vector2(4f, 6f);
 
     [Header("Chase")]
     [Tooltip("Seconds without seeing the player before it starts to search.")]
     public float loseSightTime = 2.5f;
     public float captureDistance = 2.2f;
+    [Tooltip("At the start of a chase it runs at this fraction of its speed, and reaches full speed in 'ramp time'.")]
+    [Range(0.4f, 1f)] public float chaseStartFactor = 0.75f;
+    public float chaseRampTime = 0.7f;
+    [Tooltip("It aims this many seconds ahead of the player's movement (0 = just where he is).")]
+    public float leadTime = 0.5f;
 
     [Header("Search")]
     public float searchRadius = 8f;
     public int searchPoints = 3;
     public Vector2 searchLookTime = new Vector2(2.5f, 4f);
+    [Tooltip("Base search time. A long chase adds up to 40% of its length (max 20 s).")]
     public float searchMaxTime = 16f;
+    [Tooltip("Speed while searching, as a multiple of the walking speed.")]
+    public float searchSpeedFactor = 1.45f;
+    [Tooltip("When it loses the player it stands confused for this long before it moves.")]
+    public float lostPause = 1f;
+    [Tooltip("How many hiding places near the last known position it checks.")]
+    public int hideSpotsToCheck = 2;
+    public Vector2 hideSpotWait = new Vector2(3f, 5f);
 
     [Header("Capture")]
     public float captureHold = 3f;
@@ -58,10 +76,18 @@ public class MonsterBrain : MonoBehaviour
     public MonsterState State { get; private set; }
     public static event Action Captured;
 
+    private struct SearchStop
+    {
+        public Vector3 position;
+        public Transform hideSpot; // null for an ordinary point
+    }
+
     private MonsterNavigation nav;
     private MonsterAnimator anim;
     private Transform player;
+    private CharacterController playerController;
     private MonsterPatrolPoint[] patrolPoints;
+    private Transform[] hideSpots;
     private readonly Queue<MonsterPatrolPoint> recent = new Queue<MonsterPatrolPoint>();
     private MonsterPatrolPoint currentPoint;
 
@@ -71,14 +97,18 @@ public class MonsterBrain : MonoBehaviour
 
     private float lastSeenTime = -999f;
     private Vector3 lastKnownPosition;
+    private Vector3 lastKnownVelocity;
     private bool hasKnownPosition;
 
     private Vector3 noisePosition;
     private float noiseLoudness;
 
     private float repathTimer;
-    private readonly List<Vector3> searchPlan = new List<Vector3>();
+    private float lastChaseDuration;
+    private float searchBudget;
+    private readonly List<SearchStop> searchPlan = new List<SearchStop>();
     private int searchIndex;
+    private bool inspected;
 
     private bool debugSeePlayer;
 
@@ -90,13 +120,25 @@ public class MonsterBrain : MonoBehaviour
         anim = GetComponent<MonsterAnimator>();
 
         PlayerMovement movement = FindFirstObjectByType<PlayerMovement>();
-        if (movement != null) player = movement.transform;
+        if (movement != null)
+        {
+            player = movement.transform;
+            playerController = movement.GetComponent<CharacterController>();
+        }
 
         patrolPoints = FindObjectsByType<MonsterPatrolPoint>(FindObjectsSortMode.None);
         if (patrolPoints.Length == 0)
         {
             Debug.LogWarning("MonsterBrain: there are no patrol points. Run Tools > Escape > Setup Monster Brain.", this);
         }
+
+        // Hiding places (wardrobes, the shower): the monster checks the ones near where it lost the player.
+        List<Transform> spots = new List<Transform>();
+        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (t.name.StartsWith("HideSpot")) spots.Add(t);
+        }
+        hideSpots = spots.ToArray();
 
         SetState(MonsterState.Patrol);
     }
@@ -105,6 +147,19 @@ public class MonsterBrain : MonoBehaviour
 
     public void ReportPlayerSeen(Vector3 position)
     {
+        // Where the player is going: smoothed velocity from the last sightings.
+        if (hasKnownPosition && Time.time - lastSeenTime < 0.5f)
+        {
+            float dt = Mathf.Max(0.02f, Time.time - lastSeenTime);
+            Vector3 v = (position - lastKnownPosition) / dt;
+            v.y = 0f;
+            lastKnownVelocity = Vector3.Lerp(lastKnownVelocity, v, 0.3f);
+        }
+        else
+        {
+            lastKnownVelocity = Vector3.zero;
+        }
+
         lastSeenTime = Time.time;
         lastKnownPosition = position;
         hasKnownPosition = true;
@@ -126,6 +181,9 @@ public class MonsterBrain : MonoBehaviour
 
     void SetState(MonsterState next)
     {
+        MonsterState previous = State;
+        if (previous == MonsterState.Chase) lastChaseDuration = stateTime;
+
         State = next;
         stateTime = 0f;
         phase = 0;
@@ -149,8 +207,21 @@ public class MonsterBrain : MonoBehaviour
                 break;
 
             case MonsterState.Search:
+                searchBudget = searchMaxTime + Mathf.Min(lastChaseDuration, 20f) * 0.4f;
                 BuildSearchPlan();
-                MoveToSearchPoint();
+
+                if (previous == MonsterState.Chase)
+                {
+                    // It lost him: a moment of confusion before it moves.
+                    nav.Stop();
+                    Play(MonsterAnimator.AnimState.Search);
+                    phase = -1;
+                    timer = lostPause;
+                }
+                else
+                {
+                    MoveToSearchStop();
+                }
                 break;
 
             case MonsterState.Capture:
@@ -287,7 +358,7 @@ public class MonsterBrain : MonoBehaviour
                 if (timer <= 0f)
                 {
                     Play(MonsterAnimator.AnimState.Idle);
-                    if (nav.MoveTo(noisePosition)) phase = 1;
+                    if (nav.MoveTo(noisePosition, nav.walkSpeed * investigateSpeedFactor)) phase = 1;
                     else SetState(MonsterState.Patrol); // cannot get there
                 }
                 break;
@@ -313,8 +384,6 @@ public class MonsterBrain : MonoBehaviour
 
     void UpdateChase()
     {
-        Vector3 target = PlayerSeenNow ? player.position : lastKnownPosition;
-
         // Close enough and it has just seen the player: caught.
         Vector3 flat = player.position - transform.position;
         flat.y = 0f;
@@ -329,7 +398,16 @@ public class MonsterBrain : MonoBehaviour
         if (repathTimer <= 0f || nav.IsStuck)
         {
             repathTimer = 0.25f;
-            nav.MoveTo(target, true);
+
+            // Starts a bit slower and reaches full speed: a fair chance at the beginning.
+            float ramp = Mathf.Clamp01(stateTime / Mathf.Max(0.01f, chaseRampTime));
+            float speed = nav.runSpeed * Mathf.Lerp(chaseStartFactor, 1f, ramp);
+
+            Vector3 target = ChaseTarget(flat.magnitude, speed);
+            if (!nav.MoveTo(target, speed, 6f) && PlayerSeenNow)
+            {
+                nav.MoveTo(player.position, speed, 6f); // the predicted point failed: go straight to him
+            }
         }
 
         // It lost the player: it goes where it last saw the player and searches there.
@@ -337,6 +415,18 @@ public class MonsterBrain : MonoBehaviour
         {
             SetState(MonsterState.Search);
         }
+    }
+
+    // Where to run to: where the player is going to be soon (while he is in sight), or where he was last seen.
+    Vector3 ChaseTarget(float distance, float speed)
+    {
+        if (!PlayerSeenNow) return lastKnownPosition;
+
+        Vector3 velocity = playerController != null ? playerController.velocity : Vector3.zero;
+        velocity.y = 0f;
+
+        float lead = Mathf.Min(leadTime, distance / Mathf.Max(0.1f, speed));
+        return player.position + velocity * lead;
     }
 
     // ---------- Search ----------
@@ -347,8 +437,55 @@ public class MonsterBrain : MonoBehaviour
         searchIndex = 0;
 
         Vector3 center = hasKnownPosition ? lastKnownPosition : transform.position;
-        searchPlan.Add(center);
+        AddSearchStop(center, null);
 
+        // Where the player was heading when it lost him.
+        if (lastKnownVelocity.sqrMagnitude > 0.5f)
+        {
+            Vector3 ahead = center + lastKnownVelocity.normalized * 9f;
+            NavMeshHit hit;
+            if (NavMesh.SamplePosition(ahead, out hit, 4f, NavMesh.AllAreas)) AddSearchStop(hit.position, null);
+        }
+
+        // Hiding places near there. If it saw the player go into one, that one comes first.
+        List<Transform> near = new List<Transform>();
+        foreach (Transform spot in hideSpots)
+        {
+            if (spot == null) continue;
+            if (Vector3.Distance(spot.position, center) <= searchRadius * 1.6f) near.Add(spot);
+        }
+
+        near.Sort((a, b) => Vector3.Distance(a.position, center).CompareTo(Vector3.Distance(b.position, center)));
+
+        if (PlayerStatus.MonsterSawEntering)
+        {
+            Transform entered = null;
+            float best = float.MaxValue;
+            foreach (Transform spot in hideSpots)
+            {
+                if (spot == null) continue;
+                float d = Vector3.Distance(spot.position, PlayerStatus.HideSpotPosition);
+                if (d < best) { best = d; entered = spot; }
+            }
+
+            if (entered != null)
+            {
+                near.Remove(entered);
+                near.Insert(0, entered);
+            }
+        }
+
+        for (int i = 0; i < near.Count && i < hideSpotsToCheck + (PlayerStatus.MonsterSawEntering ? 1 : 0); i++)
+        {
+            NavMeshHit hit;
+            if (NavMesh.SamplePosition(near[i].position, out hit, 8f, NavMesh.AllAreas)
+                && Vector3.Distance(hit.position, near[i].position) < 6f)
+            {
+                AddSearchStop(hit.position, near[i]);
+            }
+        }
+
+        // A few random places around.
         for (int i = 0; i < searchPoints; i++)
         {
             for (int attempt = 0; attempt < 8; attempt++)
@@ -357,19 +494,27 @@ public class MonsterBrain : MonoBehaviour
                 NavMeshHit hit;
                 if (NavMesh.SamplePosition(center + new Vector3(offset.x, 0f, offset.y), out hit, 2f, NavMesh.AllAreas))
                 {
-                    searchPlan.Add(hit.position);
+                    AddSearchStop(hit.position, null);
                     break;
                 }
             }
         }
     }
 
-    void MoveToSearchPoint()
+    void AddSearchStop(Vector3 position, Transform hideSpot)
+    {
+        SearchStop stop = new SearchStop();
+        stop.position = position;
+        stop.hideSpot = hideSpot;
+        searchPlan.Add(stop);
+    }
+
+    void MoveToSearchStop()
     {
         while (searchIndex < searchPlan.Count)
         {
             Play(MonsterAnimator.AnimState.Idle);
-            if (nav.MoveTo(searchPlan[searchIndex])) { phase = 0; return; }
+            if (nav.MoveTo(searchPlan[searchIndex].position, nav.walkSpeed * searchSpeedFactor)) { phase = 0; return; }
             searchIndex++; // unreachable: skip it
         }
 
@@ -378,29 +523,57 @@ public class MonsterBrain : MonoBehaviour
 
     void UpdateSearch()
     {
-        if (stateTime > searchMaxTime)
+        if (stateTime > searchBudget)
         {
             SetState(MonsterState.Patrol);
             return;
         }
 
-        if (phase == 0) // walking to the point
+        if (phase == -1) // confused for a moment after losing the player
         {
-            if (nav.IsStuck) { searchIndex++; MoveToSearchPoint(); }
+            timer -= Time.deltaTime;
+            if (timer <= 0f) MoveToSearchStop();
+            return;
+        }
+
+        SearchStop stop = searchPlan[Mathf.Min(searchIndex, searchPlan.Count - 1)];
+
+        if (phase == 0) // walking to the stop
+        {
+            if (nav.IsStuck) { searchIndex++; MoveToSearchStop(); }
             else if (nav.Arrived)
             {
                 phase = 1;
-                timer = UnityEngine.Random.Range(searchLookTime.x, searchLookTime.y);
+                inspected = false;
+                timer = stop.hideSpot != null
+                    ? UnityEngine.Random.Range(hideSpotWait.x, hideSpotWait.y)   // it stays a while by a hiding place
+                    : UnityEngine.Random.Range(searchLookTime.x, searchLookTime.y);
                 Play(MonsterAnimator.AnimState.Search);
             }
         }
-        else            // looking around
+        else            // looking around (or at the hiding place)
         {
+            if (stop.hideSpot != null)
+            {
+                FaceTowards(stop.hideSpot.position, 200f);
+
+                // Halfway through, it opens the hiding place: is somebody in there?
+                if (!inspected && timer < hideSpotWait.x * 0.5f)
+                {
+                    inspected = true;
+                    if (PlayerStatus.IsHidden && Vector3.Distance(PlayerStatus.HideSpotPosition, stop.hideSpot.position) < 3.5f)
+                    {
+                        SetState(MonsterState.Capture); // found him
+                        return;
+                    }
+                }
+            }
+
             timer -= Time.deltaTime;
             if (timer <= 0f)
             {
                 searchIndex++;
-                MoveToSearchPoint();
+                MoveToSearchStop();
             }
         }
     }
@@ -450,8 +623,16 @@ public class MonsterBrain : MonoBehaviour
         if (!showDebug) return;
 
         string text = "Monstruo: " + State;
+        if (State == MonsterState.Search && searchPlan.Count > 0)
+        {
+            text += "  parada " + Mathf.Min(searchIndex + 1, searchPlan.Count) + "/" + searchPlan.Count
+                    + "  tiempo " + stateTime.ToString("0") + "/" + searchBudget.ToString("0") + " s";
+        }
+        if (State == MonsterState.Chase) text += "  " + stateTime.ToString("0.0") + " s";
+        if (nav != null && nav.IsOpeningDoor) text += "  (abriendo una puerta)";
         if (debugSeePlayer) text += "  (viendo al jugador)";
-        GUI.Label(new Rect(10, 10, 520, 24), text);
-        GUI.Label(new Rect(10, 30, 520, 24), "N = ruido junto al jugador   C = ver al jugador (activar/desactivar)");
+
+        GUI.Label(new Rect(10, 10, 620, 24), text);
+        GUI.Label(new Rect(10, 30, 620, 24), "N = ruido junto al jugador   C = ver al jugador (activar/desactivar)");
     }
 }

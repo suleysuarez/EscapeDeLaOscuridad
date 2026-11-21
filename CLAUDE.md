@@ -189,6 +189,20 @@ Pendiente de probar:
     más larga que el radio (las paredes amortiguan). `PlayerStatus` guarda
     si el jugador está escondido (lo usará la etapa 6; escondido casi no se
     le ve). HUD de depuración arriba a la izquierda (conciencia).
+-   **Monstruo, etapa 5 — persecución y búsqueda (rama `feat/monster-ai`):**
+    mejoras en `MonsterBrain` y `MonsterNavigation` (sin menú nuevo; los
+    componentes ya están en la escena). Persecución: apunta a donde irá el
+    jugador (`leadTime` 0.5 s), empieza al 75 % de velocidad y llega al 100 %
+    en 0.7 s, y `MonsterNavigation.MoveTo(destino, velocidad, margen)` acepta
+    un destino aproximado. Puertas: ahora se detiene `doorPause` (0.7 s)
+    delante de una puerta cerrada antes de abrirla, así cerrar una puerta
+    detrás del jugador le gana tiempo. Búsqueda: 1 s de confusión al perder
+    al jugador, luego última posición conocida, hacia donde iba, los
+    escondites cercanos (objetos `HideSpot*`; se queda 3-5 s ante cada uno y
+    lo abre: si `PlayerStatus.IsHidden` y está dentro, captura) y puntos al
+    azar; una persecución larga alarga la búsqueda (hasta +8 s). Velocidades:
+    investigar 3.0, buscar 3.5, perseguir 5.6 (jugador corriendo 5.4).
+    El HUD muestra parada y tiempo de búsqueda.
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el
