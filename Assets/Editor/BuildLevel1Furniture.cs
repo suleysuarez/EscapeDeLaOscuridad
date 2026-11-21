@@ -36,10 +36,11 @@ public static class BuildLevel1Furniture
     // (measured: a real-size toilet, shower cabin, bathtub and sink in game units).
     static readonly Dictionary<string, float> ScaleOverride = new Dictionary<string, float>
     {
-        { "toilet", 0.08f },
-        { "shower", 0.104f },
-        { "bathtub", 0.157f },
-        { "bathroomSink", 0.168f }
+        { "toilet", 0.105f },
+        { "shower", 0.112f },
+        { "bathtub", 0.2f },
+        { "bathroomSink", 0.22f },
+        { "bathroomCabinet", 0.3f }
     };
 
     // The toilet faces +X when it is not rotated (its tank is on the low-X side), so it needs
@@ -112,31 +113,31 @@ public static class BuildLevel1Furniture
         Material leaf = GetOrCreateMaterial("Mat_Leaf", new Color(0.12f, 0.30f, 0.12f));
         Material stain = GetOrCreateMaterial("Mat_Stain", new Color(0.10f, 0.06f, 0.04f));
 
-        // --- Resting area, north-west quarter ---
+        // --- Resting area ---
+        // The TV is on the north wall (the far wall, always visible from the camera) and the sofa
+        // is in the middle of the room facing it, away from the walls that hide things.
 
-        // Sofa with its back against the west wall, facing east towards the TV.
-        Model(group, "loungeSofa", new Vector3(-11.85f, 0f, 0.5f), 90f, true, false, true);
+        // TV on a low cabinet against the north wall, with a faint blue glow.
+        Model(group, "cabinetTelevision", new Vector3(-6.5f, 0f, 7.85f), 180f, true, false, true);
+        Model(group, "televisionModern", new Vector3(-6.5f, 0.74f, 7.55f), 180f, false);
+        AddLight(group, "TV_Glow", new Vector3(-6.5f, 1.3f, 6.6f), new Color(0.4f, 0.6f, 1f), 1f, 4.5f);
 
-        // Rug and coffee table between the sofa and the TV.
-        Model(group, "rugRectangle", new Vector3(-9.3f, 0f, 0.5f), 90f, false);
-        Model(group, "tableCoffee", new Vector3(-9.4f, 0f, 0.5f), 90f);
-        Model(group, "books", new Vector3(-9.4f, 0.55f, 0.6f), 20f, false);
-
-        // TV on a low cabinet in front of the sofa, with a faint blue glow.
-        Model(group, "cabinetTelevision", new Vector3(-7f, 0f, 0.5f), -90f, true, true);
-        Model(group, "televisionModern", new Vector3(-7f, 0.74f, 0.5f), -90f, false, true);
-        AddLight(group, "TV_Glow", new Vector3(-7.9f, 1.3f, 0.5f), new Color(0.4f, 0.6f, 1f), 1f, 4.5f);
+        // Sofa facing the TV, with the rug and the coffee table between them.
+        Model(group, "loungeSofa", new Vector3(-6.5f, 0f, 2f), 0f, true, true);
+        Model(group, "rugRectangle", new Vector3(-6.5f, 0f, 4.3f), 0f, false);
+        Model(group, "tableCoffee", new Vector3(-6.5f, 0f, 4.2f), 0f);
+        Model(group, "books", new Vector3(-6.5f, 0.55f, 4.25f), 20f, false);
 
         // Floor lamp at the end of the sofa, with a soft warm light.
-        Model(group, "lampRoundFloor", new Vector3(-11.3f, 0f, -1.25f), 0f, false);
-        AddLight(group, "Lamp_Floor", new Vector3(-10.8f, 1.9f, -1.2f), WarmLamp, 0.9f, 4.5f);
+        Model(group, "lampRoundFloor", new Vector3(-8.3f, 0f, 2f), 0f, false);
+        AddLight(group, "Lamp_Floor", new Vector3(-8f, 1.9f, 2.2f), WarmLamp, 0.9f, 4.5f);
 
         // Armchair in the north-west corner, slightly turned towards the coffee table,
         // with a side table and a small lamp next to it.
-        Model(group, "loungeChair", new Vector3(-10.6f, 0f, 6.6f), 160f, true, true);
-        Model(group, "sideTable", new Vector3(-8.9f, 0f, 7.85f), 180f, true, false, true);
-        Model(group, "lampRoundTable", new Vector3(-8.9f, 0.92f, 7.55f), 0f, false);
-        AddLight(group, "Lamp_Table", new Vector3(-8.9f, 1.35f, 7.45f), WarmLamp, 1f, 4.5f);
+        Model(group, "loungeChair", new Vector3(-10.4f, 0f, 5.6f), 115f, true, true);
+        Model(group, "sideTable", new Vector3(-9f, 0f, 7.85f), 180f, true, false, true);
+        Model(group, "lampRoundTable", new Vector3(-9f, 0.92f, 7.55f), 0f, false);
+        AddLight(group, "Lamp_Table", new Vector3(-9f, 1.35f, 7.45f), WarmLamp, 1f, 4.5f);
 
         // --- Storage against the walls ---
 
@@ -148,8 +149,7 @@ public static class BuildLevel1Furniture
             wardrobe.name = "HideSpot_Wardrobe_LivingRoom";
         }
 
-        // North wall: bookcase and cabinet next to the side table, and a wardrobe right of the hallway.
-        Row(group, new[] { "bookcaseOpen", "bookcaseClosedDoors" }, new Vector3(-7.4f, 0f, 7.85f), Vector3.right, 180f, false);
+        // North wall: a wardrobe right of the hallway (the TV and the side table take the rest).
         Row(group, new[] { "bookcaseClosedDoors" }, new Vector3(2f, 0f, 7.85f), Vector3.right, 180f, false);
 
         // South wall (near the camera, so these can hide): left and right of the entrance.
@@ -346,17 +346,12 @@ public static class BuildLevel1Furniture
     {
         Material stain = GetOrCreateMaterial("Mat_Stain", new Color(0.10f, 0.06f, 0.04f));
 
-        // North wall (the tall back wall): toilet, sink with a mirror above it, and a small cabinet,
-        // spaced apart so nothing overlaps. The door (x = 1, z 16..18) stays clear.
+        // North wall (the tall back wall): toilet, sink and a cabinet, spaced apart so nothing
+        // overlaps. The broken mirror above the sink is built by the decor script (sink at x = 4.8).
+        // The door (x = 1, z 16..18) stays clear.
         Model(group, "toilet", new Vector3(2.8f, 0f, 19.85f), 180f, true, false, true);
-
-        Transform sink = Model(group, "bathroomSink", new Vector3(4.6f, 0f, 19.85f), 180f, true, false, true);
-        if (sink != null)
-        {
-            Model(group, "bathroomMirror", new Vector3(sink.position.x, 1.3f, 19.85f), 180f, false, false, true);
-        }
-
-        Model(group, "bathroomCabinet", new Vector3(6.1f, 0f, 19.85f), 180f, true, false, true);
+        Model(group, "bathroomSink", new Vector3(4.8f, 0f, 19.85f), 180f, true, false, true);
+        Model(group, "bathroomCabinet", new Vector3(6.6f, 0f, 19.85f), 180f, true, false, true);
 
         // East wall: shower cabin (hiding spot) near the south, bathtub near the north corner.
         Transform shower = Model(group, "shower", new Vector3(9.85f, 0f, 15.2f), -90f, true, false, true);
@@ -443,7 +438,7 @@ public static class BuildLevel1Furniture
     // that point, and 'yaw' rotates it around the vertical axis (0 = front towards +z).
     // With 'againstWall', 'position' is a point on the wall surface instead: the model is
     // pushed out from the wall by half its depth, so its back touches the wall.
-    static Transform Model(Transform parent, string modelName, Vector3 position, float yaw = 0f,
+    internal static Transform Model(Transform parent, string modelName, Vector3 position, float yaw = 0f,
                            bool collider = true, bool occludable = false, bool againstWall = false)
     {
         GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelsFolder + "/" + modelName + ".fbx");
@@ -548,7 +543,7 @@ public static class BuildLevel1Furniture
     }
 
     // A small point light without shadows, used for lamps and screens.
-    static void AddLight(Transform parent, string name, Vector3 position, Color color, float intensity, float range)
+    internal static void AddLight(Transform parent, string name, Vector3 position, Color color, float intensity, float range)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);

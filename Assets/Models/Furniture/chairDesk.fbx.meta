@@ -3,7 +3,17 @@ guid: f8e07aee275e8a447b9ca50b3a89bfe1
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: carpet
+    second: {fileID: 2100000, guid: 153d316be386fe94b98af6c0bb96b177, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metalMedium
+    second: {fileID: 2100000, guid: c543c6ce724b0ec49850f350ba706abf, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
