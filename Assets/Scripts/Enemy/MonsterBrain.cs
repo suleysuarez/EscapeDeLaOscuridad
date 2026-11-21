@@ -19,13 +19,15 @@ using UnityEngine.AI;
 //                few seconds in front of each) and to a few random places around. A longer chase means
 //                a longer, more thorough search. Then it goes back to patrol.
 //   Capture      has reached the player (or found him hidden)
+//   Scripted     used by the ScareDirector for controlled scares: go to a place, stand there (looking at a point
+//                or at the player) and then leave. It can ambush: if the player comes too close it starts a chase.
 //
 // Debug keys (Editor only): N = a noise at the player's position, C = the monster "sees" the player (toggle).
 [RequireComponent(typeof(MonsterNavigation))]
 [DefaultExecutionOrder(10)] // after MonsterNavigation.Start, which puts the agent on the NavMesh
 public class MonsterBrain : MonoBehaviour
 {
-    public enum MonsterState { Patrol, Investigate, Chase, Search, Capture }
+    public enum MonsterState { Patrol, Investigate, Chase, Search, Capture, Scripted }
 
     [Header("Patrol")]
     public Vector2 patrolWait = new Vector2(2f, 5f);
@@ -73,8 +75,19 @@ public class MonsterBrain : MonoBehaviour
     [Header("Debug")]
     public bool showDebug = true;
 
+    [Header("Scripted (scares)")]
+    [Tooltip("Speed while going to the place of a scare, as a multiple of the walking speed.")]
+    public float scriptedSpeedFactor = 1.25f;
+    [Tooltip("An ambushing monster starts a chase if the player comes closer than this (and it can see him).")]
+    public float ambushDistance = 6.5f;
+    [Tooltip("After a scare it patrols away from the player: it avoids points closer than this for a while.")]
+    public float awayDistance = 28f;
+
     public MonsterState State { get; private set; }
     public static event Action Captured;
+
+    // (previous state, new state). The audio and the scare director listen to it.
+    public event Action<MonsterState, MonsterState> StateChanged;
 
     private struct SearchStop
     {
@@ -111,6 +124,15 @@ public class MonsterBrain : MonoBehaviour
     private bool inspected;
 
     private bool debugSeePlayer;
+
+    private Vector3 scriptPosition;
+    private Vector3 scriptLookAt;
+    private bool scriptFollowPlayer;
+    private bool scriptAmbush;
+    private float scriptStay;
+
+    private float awayUntil;
+    private float preferMin, preferMax, preferUntil;
 
     public bool PlayerSeenNow { get { return Time.time - lastSeenTime < 0.35f; } }
 
@@ -189,6 +211,8 @@ public class MonsterBrain : MonoBehaviour
         phase = 0;
         timer = 0f;
 
+        if (StateChanged != null) StateChanged(previous, next);
+
         switch (next)
         {
             case MonsterState.Patrol:
@@ -224,6 +248,14 @@ public class MonsterBrain : MonoBehaviour
                 }
                 break;
 
+            case MonsterState.Scripted:
+                Play(MonsterAnimator.AnimState.Idle);
+                if (!nav.MoveTo(scriptPosition, nav.walkSpeed * scriptedSpeedFactor))
+                {
+                    SetState(MonsterState.Patrol); // cannot get there: the scare is cancelled
+                }
+                break;
+
             case MonsterState.Capture:
                 nav.Stop();
                 Play(MonsterAnimator.AnimState.Capture);
@@ -252,6 +284,7 @@ public class MonsterBrain : MonoBehaviour
             case MonsterState.Chase: UpdateChase(); break;
             case MonsterState.Search: UpdateSearch(); break;
             case MonsterState.Capture: UpdateCapture(); break;
+            case MonsterState.Scripted: UpdateScripted(); break;
         }
     }
 
@@ -281,6 +314,7 @@ public class MonsterBrain : MonoBehaviour
         {
             if (p == null || recent.Contains(p)) continue;
             if (Vector3.Distance(p.transform.position, transform.position) < minPatrolDistance) continue;
+            if (Time.time < awayUntil && Vector3.Distance(p.transform.position, player.position) < awayDistance) continue;
             candidates.Add(p);
         }
 
@@ -312,6 +346,14 @@ public class MonsterBrain : MonoBehaviour
         for (int i = 0; i < candidates.Count; i++)
         {
             weights[i] = Mathf.Clamp(Time.time - candidates[i].lastVisitTime, 5f, 150f);
+
+            // "Prowl": for a while it prefers the places that are near the player (but not on top of him).
+            if (Time.time < preferUntil)
+            {
+                float d = Vector3.Distance(candidates[i].transform.position, player.position);
+                if (d >= preferMin && d <= preferMax) weights[i] *= 3f;
+            }
+
             total += weights[i];
         }
 
@@ -576,6 +618,96 @@ public class MonsterBrain : MonoBehaviour
                 MoveToSearchStop();
             }
         }
+    }
+
+    // ---------- Scripted (scares, driven by the ScareDirector) ----------
+
+    public bool ScriptedActive { get { return State == MonsterState.Scripted; } }
+    public bool ScriptedArrived { get { return State == MonsterState.Scripted && phase >= 1; } }
+
+    // Goes to 'position', stays there 'stay' seconds looking at 'lookAt' (or at the player) and then leaves.
+    // With 'ambush' it starts a chase if the player comes too close. Only possible while patrolling.
+    public bool BeginScripted(Vector3 position, float stay, Vector3 lookAt, bool followPlayer, bool ambush)
+    {
+        if (State != MonsterState.Patrol) return false;
+
+        scriptPosition = position;
+        scriptLookAt = lookAt;
+        scriptFollowPlayer = followPlayer;
+        scriptAmbush = ambush;
+        scriptStay = stay;
+
+        SetState(MonsterState.Scripted);
+        return State == MonsterState.Scripted;
+    }
+
+    // Ends the scare. 'awayFromPlayer': it disappears, patrolling far from the player for a while.
+    public void EndScripted(bool awayFromPlayer)
+    {
+        if (State != MonsterState.Scripted) return;
+
+        if (awayFromPlayer)
+        {
+            awayUntil = Time.time + 25f;
+            recent.Clear();
+        }
+
+        SetState(MonsterState.Patrol);
+    }
+
+    // For the next 'seconds' the patrol prefers points between 'min' and 'max' units from the player.
+    public void PreferPlayerArea(float min, float max, float seconds)
+    {
+        preferMin = min;
+        preferMax = max;
+        preferUntil = Time.time + seconds;
+    }
+
+    void UpdateScripted()
+    {
+        if (phase == 0) // going there
+        {
+            if (nav.IsStuck) { SetState(MonsterState.Patrol); return; }
+
+            if (nav.Arrived)
+            {
+                phase = 1;
+                timer = scriptStay;
+                Play(MonsterAnimator.AnimState.Idle); // it stands still and watches
+            }
+            return;
+        }
+
+        // Standing there, looking.
+        FaceTowards(scriptFollowPlayer ? player.position : scriptLookAt, 110f);
+
+        if (scriptAmbush)
+        {
+            Vector3 flat = player.position - transform.position;
+            flat.y = 0f;
+
+            if (flat.magnitude < ambushDistance && !PlayerStatus.IsHidden && PlayerInSight())
+            {
+                ReportPlayerSeen(player.position); // too close: it jumps on him (the chase starts)
+                return;
+            }
+        }
+
+        timer -= Time.deltaTime;
+        if (timer <= 0f) EndScripted(true);
+    }
+
+    bool PlayerInSight()
+    {
+        Vector3 eye = transform.position + Vector3.up * 2.9f;
+        RaycastHit hit;
+
+        if (Physics.Linecast(eye, player.position, out hit, ~0, QueryTriggerInteraction.Ignore))
+        {
+            return hit.collider.GetComponentInParent<PlayerMovement>() != null;
+        }
+
+        return true;
     }
 
     // ---------- Capture ----------

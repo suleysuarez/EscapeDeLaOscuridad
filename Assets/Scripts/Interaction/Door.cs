@@ -17,6 +17,7 @@ public class Door : MonoBehaviour
     private bool isOpen;
     private Interactable interactable;
     private Vector3 closedCenter;
+    private float ajar; // 0 = closed, small = a crack; only used while the door is not open
 
     void Start()
     {
@@ -42,9 +43,20 @@ public class Door : MonoBehaviour
     }
 
     // Called by the player (E). A door makes some noise that the monster can hear.
+    public bool IsAjar { get { return !isOpen && ajar > 0.01f; } }
+
+    // Leaves the door slightly open (a crack), e.g. 0.28 of the way. It is closed to the monster's pathing,
+    // so a monster that walks through it still stops to open it fully.
+    public void SetAjar(float fraction)
+    {
+        if (isOpen) return;
+        ajar = Mathf.Clamp01(fraction);
+    }
+
     public void Toggle()
     {
         isOpen = !isOpen;
+        ajar = 0f;
         UpdatePrompt();
         NoiseSystem.Make(transform.position, 0.4f, 9f);
     }
@@ -53,12 +65,13 @@ public class Door : MonoBehaviour
     {
         if (isOpen == open) return;
         isOpen = open;
+        ajar = 0f;
         UpdatePrompt();
     }
 
     void Update()
     {
-        Quaternion target = isOpen ? openRotation : closedRotation;
+        Quaternion target = isOpen ? openRotation : Quaternion.Slerp(closedRotation, openRotation, ajar);
         transform.localRotation = Quaternion.RotateTowards(transform.localRotation, target, speed * Time.deltaTime);
     }
 

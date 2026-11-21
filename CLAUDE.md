@@ -233,6 +233,41 @@ Pendiente de probar:
     Enter o R también reintentan. **Escondido:** `HidingSpot` oscurece la
     pantalla dejando solo una rendija vertical que «respira» (la grieta entre
     las puertas) y un aviso «[E] salir», para que se note que estás dentro.
+-   **Monstruo, etapa 7 — sonidos y sustos (rama `feat/monster-ai`):**
+    `Tools > Escape > Setup Monster Audio And Scares`
+    (`SetupMonsterAudioAndScares.cs`) añade `MonsterAudio` al `Monster` y
+    `ScareDirector`, `AmbientAudio` y `FearAudio` a `GameFlow`, y comprueba
+    AudioListener, puntos de patrulla y puertas. Todos los sonidos son
+    procedurales (`ProceduralSounds`: chillido, clic, pasos x3, respiración,
+    gruñido, latido, lluvia, zumbido, crujido, golpe sordo; sin paquetes),
+    volumen moderado (`masterVolume` 0.8 en cada componente).
+    `MonsterAudio`: pasos 3D (más rápidos al correr), respiración que se oye
+    cerca (más al cazar), gruñido fuerte al empezar la persecución, gruñido
+    corto al investigar y ocasional al patrullar; las paredes lo amortiguan
+    (filtro paso bajo). `AmbientAudio`: lluvia, zumbido de la casa, crujidos y
+    golpes a 12-28 u del jugador (solo ambiente, el monstruo no los oye).
+    `FearAudio`: latido que acelera y sube con la cercanía y el estado del
+    monstruo (escondido con el monstruo cerca, máximo).
+    `ScareDirector` (no teletransporta ni hace trampa; pide al monstruo real
+    que vaya a un sitio con el nuevo estado `Scripted` de `MonsterBrain`):
+    «Puerta entreabierta» (se queda detrás de la puerta de dormitorio,
+    estudio o baño, que `Door.SetAjar` deja abierta una rendija; emboscada si
+    te acercas), «Vistazo» (aparece al fondo y desaparece tras verlo 1.6 s,
+    patrullando lejos 25 s), «Vigila» (quieto en una habitación oscura,
+    emboscada a menos de 6.5 u) y «Ronda» (1 min rondando cerca sin mostrarse).
+    Reglas: primer susto a los ~35-55 s, 55-95 s entre sustos, 70 s de calma
+    tras una persecución, nunca si estás escondido, nunca dos iguales
+    seguidos, máx. 26 s por susto, y cualquier persecución, ruido o captura lo
+    cancela. `MonsterBrain.StateChanged` avisa de los cambios de estado. En el
+    Editor, B provoca un susto al instante; los sustos se anotan en la Console
+    con `[Susto]`.
+    **Corrección del audio:** el `AudioListener` de la cámara se desactiva y
+    se crea `ListenerRig` (en `AmbientAudio.Start`) en la cabeza del jugador,
+    girado como la cámara, porque en la vista isométrica la cámara está a ~20
+    u y los sonidos 3D del monstruo llegaban casi mudos. `PlayerFootsteps`
+    (también creado por `AmbientAudio`) da sonido a los pasos del jugador
+    (suaves al andar, más fuertes y rápidos al correr). Respiración y pasos del
+    monstruo más fuertes y zona de volumen completo más ancha (6 u).
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el
