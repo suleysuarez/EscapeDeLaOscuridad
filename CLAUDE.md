@@ -175,6 +175,20 @@ Pendiente de probar:
     hasta la etapa 6). Los sentidos (etapa 4) lo alimentan con
     `ReportPlayerSeen(pos)` y `HearNoise(pos, volumen)`. Teclas de prueba solo
     en el Editor: N = ruido junto al jugador, C = «ver» al jugador.
+-   **Monstruo, etapa 4 — sentidos (rama `feat/monster-ai`):**
+    `Tools > Escape > Setup Monster Senses` (`SetupMonsterSenses.cs`) añade
+    `PlayerRun` (Shift corre, x1.35 = 5.4, sin tocar `PlayerMovement`) y
+    `PlayerNoise` (pasos: andar casi silencioso, correr se oye a 16 u) al
+    `Player`, y `MonsterSenses` al `Monster`. Vista con conciencia gradual
+    0..1 (distancia, campo de visión 110°, 3 rayos contra paredes, quieto
+    x0.5, correr x1.6, linterna x1.4 y alcance 12→24 u, jugador pegado se
+    nota aunque esté de espaldas); conciencia > 0.45 investiga el sitio y 1.0
+    inicia la persecución, que se mantiene mientras haya línea de visión.
+    Oído por `NoiseSystem.Make(pos, volumen, radio)` (puertas, cajones,
+    objetos soltados, pasos): solo se oye si la ruta andando no es mucho
+    más larga que el radio (las paredes amortiguan). `PlayerStatus` guarda
+    si el jugador está escondido (lo usará la etapa 6; escondido casi no se
+    le ve). HUD de depuración arriba a la izquierda (conciencia).
 -   **Calidad visual:** `Tools > Escape > Improve Visual Quality`
     (`ImproveVisualQuality.cs`): aniso 16x y trilineal en `Assets/Textures`,
     MSAA 2x en el asset URP activo (cambio global, para quitar el

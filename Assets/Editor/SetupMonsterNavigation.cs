@@ -11,7 +11,7 @@ using UnityEngine.AI;
 //      physics colliders, so walls and solid furniture are left out.
 //   2. The ground outside the house and the interior doors are NOT part of the NavMesh: the doorways stay
 //      open for the NavMesh and the monster opens the door leaf itself when it walks through (MonsterNavigation).
-//   3. The Monster gets a NavMeshAgent, MonsterNavigation and the temporary MonsterNavTest (it wanders).
+//   3. The Monster gets a NavMeshAgent and MonsterNavigation (the brain of stage 3 decides where it goes).
 //   4. It checks the result and writes a report in the Console: can the monster reach every room from the start,
 //      and are there islands of NavMesh it could never reach?
 // The agent type is the project's default (Humanoid: radius 0.5, height 2, step 0.4, slope 45); no global
@@ -115,7 +115,6 @@ public static class SetupMonsterNavigation
         agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
 
         if (monster.GetComponent<MonsterNavigation>() == null) Undo.AddComponent<MonsterNavigation>(monster);
-        if (monster.GetComponent<MonsterNavTest>() == null) Undo.AddComponent<MonsterNavTest>(monster);
 
         EditorSceneManager.MarkSceneDirty(world.scene);
         AssetDatabase.SaveAssets();

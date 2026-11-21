@@ -82,7 +82,7 @@ public class MonsterBrain : MonoBehaviour
 
     private bool debugSeePlayer;
 
-    public bool PlayerSeenNow { get { return Time.time - lastSeenTime < 0.2f; } }
+    public bool PlayerSeenNow { get { return Time.time - lastSeenTime < 0.35f; } }
 
     void Start()
     {

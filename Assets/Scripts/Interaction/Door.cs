@@ -41,10 +41,12 @@ public class Door : MonoBehaviour
         get { return closedCenter; }
     }
 
+    // Called by the player (E). A door makes some noise that the monster can hear.
     public void Toggle()
     {
         isOpen = !isOpen;
         UpdatePrompt();
+        NoiseSystem.Make(transform.position, 0.4f, 9f);
     }
 
     public void SetOpen(bool open)
