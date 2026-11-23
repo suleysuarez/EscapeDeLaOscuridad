@@ -36,7 +36,9 @@ public class OpenablePart : MonoBehaviour
     {
         Transform root = transform.parent;
         KeyContainer container = GetComponentInParent<KeyContainer>();
+        HidingSpot hidingSpot = GetComponentInParent<HidingSpot>();
         if (container != null) root = container.transform;
+        else if (hidingSpot != null) root = hidingSpot.transform;
 
         Bounds body = CombinedBounds(root.gameObject);
         Bounds part = CombinedBounds(gameObject);

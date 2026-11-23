@@ -36,6 +36,7 @@ public class KeyContainer : MonoBehaviour
         }
 
         UpdatePrompt();
+        NoiseSystem.Make(transform.position, 0.35f, 7f); // drawers and doors of furniture are heard
 
         // Only the first time it is opened do we look inside.
         if (!isOpen || searched) return;

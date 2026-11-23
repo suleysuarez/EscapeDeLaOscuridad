@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 // Two camera views: the fixed isometric one and a first-person one. Adds itself to the Main Camera
 // when Play starts (no scene change needed). V switches between them.
@@ -12,7 +14,8 @@ public class CameraViewSwitch : MonoBehaviour
     public KeyCode toggleKey = KeyCode.V;
     public float mouseSensitivity = 2f;
     public float eyeHeight = 0.7f;   // above the player's center (capsule is 2 tall, center at 1)
-    public float fieldOfView = 75f;
+    public float fieldOfView = 62f;      // lower = things look bigger and closer
+    public float keyTurnSpeed = 120f;    // degrees per second with the arrow keys (works without the mouse)
 
     private Camera cam;
     private CameraFollow follow;
@@ -20,6 +23,7 @@ public class CameraViewSwitch : MonoBehaviour
     private Renderer[] playerRenderers;
 
     private bool firstPerson;
+    private bool clickedSinceEnter;
     private float yaw;
     private float pitch;
 
@@ -31,6 +35,19 @@ public class CameraViewSwitch : MonoBehaviour
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoAdd()
+    {
+        // Also after every later scene load (the level is reloaded when the player retries).
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        AddToMainCamera();
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        AddToMainCamera();
+    }
+
+    static void AddToMainCamera()
     {
         Camera main = Camera.main;
         if (main != null && main.GetComponent<CameraViewSwitch>() == null)
@@ -64,10 +81,11 @@ public class CameraViewSwitch : MonoBehaviour
             if (firstPerson) Exit(); else Enter();
         }
 
-        // In the Editor the Game view must have focus for the cursor to lock. A click gives it
-        // back (also after pressing Escape, which frees the cursor on purpose).
-        if (firstPerson && Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0))
+        // In the Editor the Game view must have focus for the cursor to lock. Any click gives it
+        // back, and also after pressing Escape (which frees the cursor on purpose).
+        if (firstPerson && Input.GetMouseButtonDown(0))
         {
+            clickedSinceEnter = true;
             LockCursor();
         }
     }
@@ -83,14 +101,29 @@ public class CameraViewSwitch : MonoBehaviour
 
     static void LockCursor()
     {
+        // Going through "None" first makes the Editor engage the lock again.
+        Cursor.lockState = CursorLockMode.None;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    // Mouse movement of this frame in pixels. The new Input System is used when there is a mouse
+    // (the project has both input systems active), the classic one otherwise.
+    static Vector2 MouseDelta()
+    {
+        if (Mouse.current != null)
+        {
+            return Mouse.current.delta.ReadValue() * 0.1f;
+        }
+
+        return new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 10f * 0.1f;
     }
 
     // Tells the player what to do when the mouse is not captured yet.
     void OnGUI()
     {
-        if (!firstPerson || Cursor.lockState == CursorLockMode.Locked) return;
+        // Shown until the first click: the Editor only gives the mouse to the Game view after a click.
+        if (!firstPerson || (clickedSinceEnter && Cursor.lockState == CursorLockMode.Locked)) return;
 
         GUIStyle style = new GUIStyle(GUI.skin.label)
         {
@@ -108,8 +141,16 @@ public class CameraViewSwitch : MonoBehaviour
     {
         if (!firstPerson) return;
 
-        yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
-        pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * mouseSensitivity, -80f, 80f);
+        Vector2 look = MouseDelta();
+        yaw += look.x * mouseSensitivity;
+        pitch -= look.y * mouseSensitivity;
+
+        // Arrow keys also turn the camera, so it can always be controlled.
+        if (Input.GetKey(KeyCode.LeftArrow)) yaw -= keyTurnSpeed * Time.deltaTime;
+        if (Input.GetKey(KeyCode.RightArrow)) yaw += keyTurnSpeed * Time.deltaTime;
+        if (Input.GetKey(KeyCode.UpArrow)) pitch -= keyTurnSpeed * Time.deltaTime;
+        if (Input.GetKey(KeyCode.DownArrow)) pitch += keyTurnSpeed * Time.deltaTime;
+        pitch = Mathf.Clamp(pitch, -80f, 80f);
 
         // Runs after PlayerMovement.Update, so the player always faces where the camera looks.
         player.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -133,6 +174,7 @@ public class CameraViewSwitch : MonoBehaviour
 
         yaw = player.eulerAngles.y;
         pitch = 0f;
+        clickedSinceEnter = false;
 
         SetPlayerVisible(false);
         LockCursor();
