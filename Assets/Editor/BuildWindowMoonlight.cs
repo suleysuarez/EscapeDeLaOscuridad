@@ -21,8 +21,8 @@ public static class BuildWindowMoonlight
     // Extra windows on the north wall of the living room (local position inside the Windows group).
     static readonly Vector3[] ExtraWindows =
     {
-        new Vector3(-3.4f, 1.7f, 7.82f),
-        new Vector3(-10.6f, 1.7f, 7.82f)
+        new Vector3(-3.4f, 1.7f, 5.82f),
+        new Vector3(-10.6f, 1.7f, 5.82f)
     };
 
     static readonly Color MoonColor = new Color(0.5f, 0.65f, 1f);

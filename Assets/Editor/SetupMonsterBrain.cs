@@ -33,19 +33,19 @@ public static class SetupMonsterBrain
     // A few points per area. The brain picks them at random and prefers the ones visited long ago.
     static readonly Spec[] Points =
     {
-        new Spec("Salon_Entrada", 0f, -6f),
-        new Spec("Salon_Centro", -4f, 10f),
-        new Spec("Salon_Oeste", -18f, 0f, 3f, 6f),
-        new Spec("Salon_Norte", -14f, 12f),
-        new Spec("Comedor", 28f, 0f),
-        new Spec("Cocina", 24f, 10f, 3f, 6f),
-        new Spec("Cocina_Este", 42f, 4f),
-        new Spec("Pasillo_Sur", -1f, 18f, 1.5f, 3f),
-        new Spec("Pasillo_Norte", -1f, 34f, 3f, 6f),
-        new Spec("Dormitorio", -14f, 28f, 4f, 8f),
-        new Spec("Dormitorio_Fondo", -18f, 36f, 3f, 6f),
-        new Spec("Estudio", 10f, 22f, 4f, 8f),
-        new Spec("Bano", 12f, 34f, 3f, 6f)
+        new Spec("Salon_Entrada", -12f, -10f),
+        new Spec("Salon_Centro", -17f, -2f),
+        new Spec("Salon_Oeste", -21f, 0f, 3f, 6f),
+        new Spec("Salon_Norte", -12f, 9.6f),
+        new Spec("Comedor", 18f, -4f),
+        new Spec("Cocina", 8f, 9f, 3f, 6f),
+        new Spec("Cocina_Este", 21f, 2f),
+        new Spec("Pasillo_Sur", -5f, 16f, 1.5f, 3f),
+        new Spec("Pasillo_Norte", -5f, 31f, 3f, 6f),
+        new Spec("Dormitorio", -16f, 24f, 4f, 8f),
+        new Spec("Dormitorio_Fondo", -18f, 30f, 3f, 6f),
+        new Spec("Estudio", 8f, 18f, 4f, 8f),
+        new Spec("Bano", 8f, 28f, 3f, 6f)
     };
 
     [MenuItem("Tools/Escape/Setup Monster Brain")]
@@ -136,7 +136,10 @@ public static class SetupMonsterBrain
             : "RESULT: " + problems + " problem(s). See above.");
 
         Debug.Log(report.ToString());
-        EditorUtility.DisplayDialog("Escape de la oscuridad",
-            "Cerebro listo: " + created + " puntos de patrulla, " + problems + " problemas. Detalle en la Console.\n\nGuarda la escena con Ctrl+S.", "OK");
+        if (!Application.isBatchMode)
+        {
+            EditorUtility.DisplayDialog("Escape de la oscuridad",
+                "Cerebro listo: " + created + " puntos de patrulla, " + problems + " problemas. Detalle en la Console.\n\nGuarda la escena con Ctrl+S.", "OK");
+        }
     }
 }
