@@ -22,6 +22,10 @@ public class CaptureSequence : MonoBehaviour
     // True from the moment of the capture. Other screens (the hiding view) stay away while it is true.
     public static bool InProgress { get; private set; }
 
+    [Header("Caught shot (isometric view only)")]
+    [Tooltip("Before the cut to the monster's face, the isometric camera shows the player flinching for this long.")]
+    public float caughtShotTime = 0.5f;
+
     [Header("Scare")]
     [Tooltip("How long the monster takes to lunge at the camera (very short on purpose).")]
     public float lungeTime = 0.24f;
@@ -101,6 +105,10 @@ public class CaptureSequence : MonoBehaviour
         phase = Phase.Scare;
         phaseStart = Time.unscaledTime;
 
+        // In first person the player's body is not on the screen, so only the isometric view gets the extra shot.
+        CameraViewSwitch viewSwitch = FindFirstObjectByType<CameraViewSwitch>();
+        bool wasFirstPerson = viewSwitch != null && viewSwitch.IsFirstPerson;
+
         FreezePlayer();
 
         MonsterBrain brain = FindFirstObjectByType<MonsterBrain>();
@@ -118,6 +126,27 @@ public class CaptureSequence : MonoBehaviour
         // The agent is switched off so that the monster can be moved by hand during the lunge.
         NavMeshAgent agent = monster.GetComponent<NavMeshAgent>();
         if (agent != null) agent.enabled = false;
+
+        // The shot of the player: he flinches and the monster closes in on him (the view is still the game's camera).
+        if (!wasFirstPerson)
+        {
+            PlayerAnimator playerAnimator = movement.GetComponent<PlayerAnimator>();
+            if (playerAnimator != null) playerAnimator.PlayCaught();
+
+            Vector3 shotStart = monster.position;
+            Vector3 shotToPlayer = movement.transform.position - monster.position;
+            shotToPlayer.y = 0f;
+            float shotDistance = shotToPlayer.magnitude;
+            Vector3 shotDirection = shotDistance > 0.01f ? shotToPlayer / shotDistance : -monster.forward;
+            float shotStep = Mathf.Max(0f, shotDistance - 1.1f);
+
+            for (float shotT = 0f; shotT < caughtShotTime; shotT += Time.unscaledDeltaTime)
+            {
+                float shotE = Mathf.Clamp01(shotT / caughtShotTime);
+                monster.position = shotStart + shotDirection * shotStep * shotE * shotE;
+                yield return null;
+            }
+        }
 
         // ---- the scare camera, its light and its sound ----
         Vector3 eye = movement.transform.position + Vector3.up * 0.7f;

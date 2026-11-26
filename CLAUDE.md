@@ -72,6 +72,8 @@ sección 5). No usa machine learning.
 
 -   `W`, `A`, `S`, `D`: movimiento (relativo a la cámara).
 -   `Shift`: correr (x1.35, lo oye el monstruo).
+-   `Ctrl izquierdo` (mantener): agacharse (mitad de velocidad, mucho menos
+    ruido y más difícil de notar; no se puede correr agachado).
 -   `E`: interactuar, abrir puertas y muebles, entrar/salir de escondites.
 -   `F`: encender/apagar linterna (solo si se lleva).
 -   `1`-`9` o rueda del ratón: elegir objeto de la barra.
@@ -122,6 +124,7 @@ objeto `World` (escala x2), así que **no volver a ejecutarlos sin revisar**.
 | Remove Porch Roof | quita el techo del porche (ya no se construye) |
 | Improve Visual Quality | aniso 16x, MSAA 2x, luz ambiente algo más alta |
 | Build Monster (Model) | monta el monstruo desde `tools/monster/generate_monster.py` |
+| Build Player (Character) | quita la cápsula del jugador y monta el personaje desde `tools/player/generate_player.py` |
 | Setup Monster Navigation | NavMesh (guardado en `Assets/Navigation/`), agente y `MonsterNavigation` |
 | Setup Monster Brain | puntos de patrulla y `MonsterBrain` |
 | Setup Monster Senses | `PlayerRun`, `PlayerNoise` y `MonsterSenses` |
@@ -141,8 +144,22 @@ resultado sin abrir Unity) y repetir Build Monster.
     procedurales, noche oscura, ventanas con luz de luna, 3 puertas con
     bisagra (`E`), paredes sur/oeste bajas (efecto casa de muñecas), sin
     techo del porche.
--   **Jugador** (cápsula): `PlayerMovement`, `PlayerRun` (`Shift`), pasos con
-    sonido (`PlayerFootsteps`) y ruido para el monstruo (`PlayerNoise`).
+-   **Jugador**: `PlayerMovement`, `PlayerRun` (`Shift`), `PlayerCrouch`
+    (`Ctrl`), pasos con sonido (`PlayerFootsteps`) y ruido para el monstruo
+    (`PlayerNoise`). Personaje Low Poly (referencia
+    `docs/reference/player_reference.png`): joven de pelo castaño despeinado y
+    gesto serio, chaqueta verde oliva con capucha, camiseta oscura, pantalón
+    cargo gris oscuro, botas marrones, mochila y linterna en la mano derecha
+    (solo aparece en su mano cuando la ha recogido, y desaparece si la suelta
+    con `G`; sin ella la mano queda relajada; la lente brilla con `F`).
+    Cabeza un 22 % más grande y rostro marcado para que se lea desde la
+    cámara; el modelo se escala x1.4 (`ModelScale` en `BuildPlayer.cs`, ~2.5 m)
+    sobre un `CharacterController` que no cambia. Animación procedural (`PlayerAnimator`): quieto,
+    andar, correr, agacharse, esconderse (entra y sale del armario mientras se
+    abren las puertas) y atrapado (plano corto en isométrica antes del corte a
+    la cara del monstruo). Mide ~1.8 m dentro del `CharacterController` (2 m),
+    que no cambia (2 m); la luz de la linterna está en la lente de la mano,
+    apuntando igual.
 -   **Cámaras**: isométrica fija y primera persona (`CameraViewSwitch`, `V`).
     `WallOcclusion` está apagado a propósito.
 -   **Interacción** (`Interactable` + `PlayerInteractor`, aviso flotante
@@ -166,7 +183,9 @@ resultado sin abrir Unity) y repetir Build Monster.
 
 ### 5.3 Valores de equilibrio (ajustables en el Inspector)
 
-Jugador: andar 4, correr 5.4. Monstruo: caminar 2.4, investigar 3.0,
+Jugador: andar 4, correr 5.4, agachado 2. Agachado, los pasos se oyen a un
+30 % de distancia y a la mitad de volumen, y el monstruo tarda 1/0.6 veces
+más en notarlo. Monstruo: caminar 2.4, investigar 3.0,
 buscar 3.5, perseguir 5.6 (arranca al 75 % y llega al 100 % en 0.7 s).
 Detección: alcance 12 u en oscuridad y 24 u con linterna; pegado
 (< 3.5 u) te nota aunque estés de espaldas; parado se tarda el doble, corriendo
@@ -193,6 +212,9 @@ alcanzable de delante o de los lados (`FindApproach`).
 
 ### 5.5 Pendiente
 
+-   Probar el personaje nuevo en Unity (menú Build Player (Character)): que
+    se vea bien, las animaciones, la linterna, agacharse, esconderse, ser
+    atrapado y que las pruebas del monstruo sigan saliendo bien.
 -   Puerta de salida de la casa (entrada, `z = -6`) que solo abre con la
     llave; aviso al soltar/usar la llave.
 -   Transición al nivel 2 y niveles 2 y 3 (fusibles, generador, componentes,
@@ -226,10 +248,11 @@ Assets/
 │   ├── UI/            captura y pantalla de derrota
 │   └── Testing/       pruebas del monstruo (solo Editor)
 ├── Editor/            menús Tools > Escape (construcción y Setup)
-├── Models/            muebles Kenney y el monstruo (mallas y datos)
+├── Models/            muebles Kenney, el monstruo y el jugador (mallas y datos)
 ├── Materials/  Textures/  UI/  Navigation/  Settings/
 docs/reference/        imagen de referencia del monstruo y su render
 tools/monster/         generate_monster.py (genera el monstruo)
+tools/player/          generate_player.py (genera el personaje)
 ```
 
 ## 7. Límites técnicos del equipo
