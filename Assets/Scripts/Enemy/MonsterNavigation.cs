@@ -30,7 +30,7 @@ public class MonsterNavigation : MonoBehaviour
     public NavMeshAgent Agent { get { return agent; } }
     public bool IsStuck { get; private set; }
     public bool IsOpeningDoor { get { return pendingDoor != null; } }
-    public float Speed { get { return agent.velocity.magnitude; } }
+    public float Speed { get { return agent == null ? 0f : agent.velocity.magnitude; } }
 
     private NavMeshAgent agent;
     private MonsterAnimator animator;
@@ -41,11 +41,15 @@ public class MonsterNavigation : MonoBehaviour
     private float nextStuckCheck;
     private bool running;
 
-    void Start()
+    void Awake()
     {
+        // MonsterBrain.Start() can ask for a patrol move before another component's Start() has run,
+        // so the agent must exist as soon as this object is created.
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponent<MonsterAnimator>();
         doors = FindObjectsByType<Door>(FindObjectsSortMode.None);
+
+        if (agent == null) return;
 
         // Make sure it stands on the NavMesh (if not, the bake is missing).
         NavMeshHit hit;
@@ -72,6 +76,9 @@ public class MonsterNavigation : MonoBehaviour
     // Same, with the speed chosen by the brain. 'snap' is how far from the target a point of the NavMesh may be.
     public bool MoveTo(Vector3 target, float speed, float snap = 3f)
     {
+        if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (agent == null) return false;
+
         NavMeshHit hit;
         if (!NavMesh.SamplePosition(target, out hit, snap, NavMesh.AllAreas)) return false;
 
@@ -88,7 +95,7 @@ public class MonsterNavigation : MonoBehaviour
 
     public void Stop()
     {
-        if (!agent.isOnNavMesh) return;
+        if (agent == null || !agent.isOnNavMesh) return;
         agent.isStopped = true;
         agent.ResetPath();
     }
@@ -97,6 +104,7 @@ public class MonsterNavigation : MonoBehaviour
     {
         get
         {
+            if (agent == null) return true;
             if (agent.pathPending) return false;
             if (!agent.hasPath) return true;
             return agent.remainingDistance <= agent.stoppingDistance + 0.15f;
@@ -107,7 +115,7 @@ public class MonsterNavigation : MonoBehaviour
 
     void Update()
     {
-        if (!agent.isOnNavMesh) return;
+        if (agent == null || !agent.isOnNavMesh) return;
 
         HandleDoors();
         UpdateAnimation();

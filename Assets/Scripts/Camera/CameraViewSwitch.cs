@@ -23,6 +23,9 @@ public class CameraViewSwitch : MonoBehaviour
     private Renderer[] playerRenderers;
 
     private bool firstPerson;
+
+    // True while the first person view is active.
+    public bool IsFirstPerson { get { return firstPerson; } }
     private bool clickedSinceEnter;
     private float yaw;
     private float pitch;

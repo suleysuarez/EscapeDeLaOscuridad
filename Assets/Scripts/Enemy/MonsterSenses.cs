@@ -39,6 +39,8 @@ public class MonsterSenses : MonoBehaviour
     public float stillMultiplier = 0.5f;
     public float lightMultiplier = 1.4f;
     public float hiddenMultiplier = 0.05f;
+    [Tooltip("A crouched player is noticed this much more slowly, and only from a shorter distance when he is very close.")]
+    [Range(0.1f, 1f)] public float crouchMultiplier = 0.6f;
 
     [Header("Hearing")]
     [Tooltip("A noise is ignored if the walking route to it is longer than radius x this (walls muffle it).")]
@@ -52,6 +54,8 @@ public class MonsterSenses : MonoBehaviour
     private Transform player;
     private CharacterController playerController;
     private PlayerRun playerRun;
+    private PlayerCrouch playerCrouch;
+    private PlayerMotion playerMotion;
     private Light flashlight;
 
     private float tickTimer;
@@ -68,6 +72,8 @@ public class MonsterSenses : MonoBehaviour
             player = movement.transform;
             playerController = movement.GetComponent<CharacterController>();
             playerRun = movement.GetComponent<PlayerRun>();
+            playerCrouch = movement.GetComponent<PlayerCrouch>();
+            playerMotion = PlayerMotion.Of(movement.gameObject);
             flashlight = movement.GetComponentInChildren<Light>(true);
         }
     }
@@ -115,8 +121,9 @@ public class MonsterSenses : MonoBehaviour
 
         bool lit = flashlight != null && flashlight.enabled;
         bool running = playerRun != null && playerRun.IsRunning;
-        bool moving = playerController != null && playerController.velocity.sqrMagnitude > 0.25f;
+        bool moving = playerMotion != null && playerMotion.Speed > 0.5f;   // the REAL speed (see PlayerMotion)
         bool hidden = PlayerStatus.IsHidden;
+        bool crouching = playerCrouch != null && playerCrouch.IsCrouching;
 
         float maxDistance = lit ? viewDistanceLit : viewDistanceDark;
         if (running) maxDistance *= 1.25f;
@@ -129,7 +136,7 @@ public class MonsterSenses : MonoBehaviour
         float half = fieldOfView * 0.5f;
         float fov = angle <= half ? 1f : (angle <= half + 25f ? Mathf.InverseLerp(half + 25f, half, angle) * 0.4f : 0f);
 
-        bool close = !hidden && distance < closeRadius && visible > 0f;
+        bool close = !hidden && distance < closeRadius * (crouching ? 0.7f : 1f) && visible > 0f;
         CanSeePlayer = visible > 0f && (fov > 0f || close);
 
         // Awareness gain.
@@ -137,6 +144,7 @@ public class MonsterSenses : MonoBehaviour
         float moveFactor = running ? runningMultiplier : (moving ? 1f : stillMultiplier);
         float gain = gainPerSecond * distanceFactor * fov * visible * moveFactor * (lit ? lightMultiplier : 1f);
         if (hidden) gain *= hiddenMultiplier;
+        if (crouching) gain *= crouchMultiplier;
         if (close) gain = Mathf.Max(gain, 1.2f);
         if (!CanSeePlayer) gain = 0f;
 
