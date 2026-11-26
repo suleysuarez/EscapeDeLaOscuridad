@@ -55,7 +55,7 @@ public static class ReorganizeLevel1Compact
         M(LR, "bookcaseClosedDoors", 4.292741f, -5.55f, -3.0f, -5.55f),
         M(LR, "sideTableDrawers", 3.1413705f, -5.58324f, -3.0f, -5.58324f),
         M(LR, "rugDoormat", 0f, -5.3f, -6f, -5.3f),
-        M(LR, "loungeChair", -10.4f, 5.6f, -10.4f, 4.8f),
+        M(LR, "loungeChair", -10.4f, 4.8f, -10.4f, 1.5f),
         M(LR, "loungeSofa", -6.5f, 2.6f, -6.5f, 2f),
         M(LR, "cabinetTelevision", -6.5f, 7.55f, -6.5f, 5.55f),
         M(LR, "televisionModern", -6.5f, 0.74f, 7.55f, -6.5f, 0.74f, 5.55f),
@@ -217,7 +217,7 @@ public static class ReorganizeLevel1Compact
         // Actors and pickups (top-level, already in final world coordinates).
         SetPosition("Player", new Vector3(-12f, 1f, -8f));
         SetPosition("Monster", new Vector3(-10f, 0f, -6f));
-        SetPosition("Flashlight_Pickup", new Vector3(-16f, 1.1f, -5f));
+        SetPosition("Flashlight_Pickup", new Vector3(-11.8f, 1.1f, 8.2f));
         SetPosition("Key_Pickup", new Vector3(10f, 0.8f, 21.6f));
 
         foreach (MoveRule rule in Moves)
@@ -341,8 +341,9 @@ public static class ReorganizeLevel1Compact
             // Interior walls, with the same openings as before.
             Run(walls, wallMaterial, "Wing_Divider_Left", true, 6f, -12f, -4f, true, false);
             Run(walls, wallMaterial, "Wing_Divider_Right", true, 6f, -1f, 8f, false, true);
-            Run(walls, wallMaterial, "Kitchen_Divider_Front", false, -2f, -6f, -2f, false, false);
-            Run(walls, wallMaterial, "Kitchen_Divider_Back", false, -2f, 2f, 6f, false, true);
+            // Opening to the kitchen is 6 units wide (z = -3..3) so the isometric view is not blocked.
+            Run(walls, wallMaterial, "Kitchen_Divider_Front", false, -2f, -6f, -3f, false, false);
+            Run(walls, wallMaterial, "Kitchen_Divider_Back", false, -2f, 3f, 6f, false, true);
             Run(walls, wallMaterial, "Hall_West_1", false, -4f, 6f, 7.5f, false, false);
             Run(walls, wallMaterial, "Hall_West_2", false, -4f, 9.5f, 17f, false, false);
             Run(walls, wallMaterial, "Hall_East_1", false, -1f, 6f, 7.5f, false, false);
@@ -356,7 +357,7 @@ public static class ReorganizeLevel1Compact
 
         SetLintel(house, "Lintel_Entrance", new Vector3(-6f, 2.7f, -6f), new Vector3(2f, 0.6f, WallThickness));
         SetLintel(house, "Lintel_Hallway", new Vector3(-2.5f, 2.7f, 6f), new Vector3(3f, 0.6f, WallThickness));
-        SetLintel(house, "Lintel_Kitchen", new Vector3(-2f, 2.7f, 0f), new Vector3(WallThickness, 0.6f, 4f));
+        SetLintel(house, "Lintel_Kitchen", new Vector3(-2f, 2.7f, 0f), new Vector3(WallThickness, 0.6f, 6f));
         SetLintel(house, "Lintel_Bedroom", new Vector3(-4f, 2.7f, 8.5f), new Vector3(WallThickness, 0.6f, 2f));
         SetLintel(house, "Lintel_Study", new Vector3(-1f, 2.7f, 8.5f), new Vector3(WallThickness, 0.6f, 2f));
         SetLintel(house, "Lintel_Bathroom", new Vector3(-1f, 2.7f, 14.5f), new Vector3(WallThickness, 0.6f, 2f));

@@ -92,7 +92,10 @@ public static class SetupMonsterAudioAndScares
         Selection.activeGameObject = flow;
 
         Debug.Log(report.ToString());
-        EditorUtility.DisplayDialog("Escape de la oscuridad",
-            "Sonido y sustos listos (" + problems + " problemas). Detalle en la Console.\n\nGuarda la escena con Ctrl+S.", "OK");
+        if (!Application.isBatchMode)
+        {
+            EditorUtility.DisplayDialog("Escape de la oscuridad",
+                "Sonido y sustos listos (" + problems + " problemas). Detalle en la Console.\n\nGuarda la escena con Ctrl+S.", "OK");
+        }
     }
 }
