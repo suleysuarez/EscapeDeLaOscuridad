@@ -219,6 +219,7 @@ public static class ReorganizeLevel1Compact
         SetPosition("Monster", new Vector3(-10f, 0f, -6f));
         SetPosition("Flashlight_Pickup", new Vector3(-11.8f, 1.1f, 8.2f));
         SetPosition("Key_Pickup", new Vector3(10f, 0.8f, 21.6f));
+        FramePlayer(); // the camera must follow the compact spawn, not the old one at (0, 0, 0)
 
         foreach (MoveRule rule in Moves)
         {
@@ -303,6 +304,27 @@ public static class ReorganizeLevel1Compact
         go.transform.position = worldPosition;
     }
 
+    // The camera used to frame the player at (0, 0, 0). Keep the same offset from the compact spawn.
+    static void FramePlayer()
+    {
+        GameObject player = GameObject.Find("Player");
+        GameObject cameraGo = GameObject.Find("Main Camera");
+        if (player == null || cameraGo == null) return;
+
+        CameraFollow follow = cameraGo.GetComponent<CameraFollow>();
+        if (follow != null && follow.target == null)
+        {
+            Undo.RecordObject(follow, "Compact camera target");
+            follow.target = player.transform;
+            EditorUtility.SetDirty(follow);
+        }
+
+        Vector3 target = player.transform.position + new Vector3(-12.7f, 13f, -12.7f);
+        if ((cameraGo.transform.position - target).sqrMagnitude < 0.0001f) return;
+        Undo.RecordObject(cameraGo.transform, "Compact camera framing");
+        cameraGo.transform.position = target;
+    }
+
     static void RebuildStructure(Transform world)
     {
         Transform house = world.Find("House");
@@ -341,9 +363,10 @@ public static class ReorganizeLevel1Compact
             // Interior walls, with the same openings as before.
             Run(walls, wallMaterial, "Wing_Divider_Left", true, 6f, -12f, -4f, true, false);
             Run(walls, wallMaterial, "Wing_Divider_Right", true, 6f, -1f, 8f, false, true);
-            // Opening to the kitchen is 6 units wide (z = -3..3) so the isometric view is not blocked.
-            Run(walls, wallMaterial, "Kitchen_Divider_Front", false, -2f, -6f, -3f, false, false);
-            Run(walls, wallMaterial, "Kitchen_Divider_Back", false, -2f, 3f, 6f, false, true);
+            // The living-room / kitchen opening stays 4 units (z = -2..2). The back half of the
+            // divider is moved east to x = -1 so it no longer crosses the hallway mouth.
+            Run(walls, wallMaterial, "Kitchen_Divider_Front", false, -2f, -6f, -2f, false, false);
+            Run(walls, wallMaterial, "Kitchen_Divider_Back", false, -1f, 2f, 6f, false, true);
             Run(walls, wallMaterial, "Hall_West_1", false, -4f, 6f, 7.5f, false, false);
             Run(walls, wallMaterial, "Hall_West_2", false, -4f, 9.5f, 17f, false, false);
             Run(walls, wallMaterial, "Hall_East_1", false, -1f, 6f, 7.5f, false, false);
@@ -357,7 +380,7 @@ public static class ReorganizeLevel1Compact
 
         SetLintel(house, "Lintel_Entrance", new Vector3(-6f, 2.7f, -6f), new Vector3(2f, 0.6f, WallThickness));
         SetLintel(house, "Lintel_Hallway", new Vector3(-2.5f, 2.7f, 6f), new Vector3(3f, 0.6f, WallThickness));
-        SetLintel(house, "Lintel_Kitchen", new Vector3(-2f, 2.7f, 0f), new Vector3(WallThickness, 0.6f, 6f));
+        SetLintel(house, "Lintel_Kitchen", new Vector3(-2f, 2.7f, 0f), new Vector3(WallThickness, 0.6f, 4f));
         SetLintel(house, "Lintel_Bedroom", new Vector3(-4f, 2.7f, 8.5f), new Vector3(WallThickness, 0.6f, 2f));
         SetLintel(house, "Lintel_Study", new Vector3(-1f, 2.7f, 8.5f), new Vector3(WallThickness, 0.6f, 2f));
         SetLintel(house, "Lintel_Bathroom", new Vector3(-1f, 2.7f, 14.5f), new Vector3(WallThickness, 0.6f, 2f));

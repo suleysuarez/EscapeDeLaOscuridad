@@ -5,7 +5,8 @@ using UnityEngine.SceneManagement;
 
 // Small, surgical corrections to the compact layout. It does NOT rebuild the house:
 // it only moves the wall segments, lintels and furniture listed below, restores the
-// flashlight pickup and adds the missing audio components. Safe to run more than once.
+// flashlight pickup, reframes the camera on the real player spawn and adds the missing
+// audio components. Safe to run more than once.
 public static class FixCompactLayoutDetails
 {
     const string SceneName = "Level1_House";
@@ -38,23 +39,49 @@ public static class FixCompactLayoutDetails
         Transform world = worldGo.transform;
         int changed = 0;
 
-        // 1. Hallway mouth. It stays 3 units wide: narrowing it to 2 disconnected the back wing
+        // 1. The player was never missing: the camera kept the old spawn framing, so with the
+        //    compact spawn (-12, 1, -8) he fell outside the orthographic view. Put the camera
+        //    back at its original offset from the player and repair the follow reference.
+        GameObject playerGo = GameObject.Find("Player");
+        GameObject cameraGo = GameObject.Find("Main Camera");
+        if (playerGo != null && cameraGo != null)
+        {
+            CameraFollow follow = cameraGo.GetComponent<CameraFollow>();
+            if (follow != null && follow.target == null)
+            {
+                Undo.RecordObject(follow, "Restore camera target");
+                follow.target = playerGo.transform;
+                EditorUtility.SetDirty(follow);
+            }
+            Vector3 cameraTarget = playerGo.transform.position + new Vector3(-12.7f, 13f, -12.7f);
+            if ((cameraGo.transform.position - cameraTarget).sqrMagnitude > 0.0001f)
+            {
+                Undo.RecordObject(cameraGo.transform, "Restore player framing");
+                cameraGo.transform.position = cameraTarget;
+                changed++;
+            }
+        }
+
+        // 2. Hallway mouth. It stays 3 units wide: narrowing it to 2 disconnected the back wing
         //    in the NavMesh bake, so the original x = -1 split is restored.
         changed += SetWall(world, "Wall_Wing_Divider_Right_1", new Vector3(1.2875f, 1.5f, 6f), new Vector3(4.575f, 3f, 0.3f));
         changed += SetWall(world, "Wall_Wing_Divider_Right_2", new Vector3(5.8625f, 1.5f, 6f), new Vector3(4.575f, 3f, 0.3f));
         changed += SetLintel(world, "Lintel_Hallway", new Vector3(-2.5f, 2.7f, 6f), new Vector3(3f, 0.6f, 0.3f));
 
-        // 2. Wider living-room / kitchen opening (4 -> 6 local units).
-        changed += SetWall(world, "Wall_Kitchen_Divider_Front_1", new Vector3(-2f, 1.5f, -4.5f), new Vector3(0.3f, 3f, 3f));
-        changed += SetWall(world, "Wall_Kitchen_Divider_Back_1", new Vector3(-2f, 1.5f, 4.575f), new Vector3(0.3f, 3f, 3.15f));
-        changed += SetLintel(world, "Lintel_Kitchen", new Vector3(-2f, 2.7f, 0f), new Vector3(0.3f, 0.6f, 6f));
+        // 3. Restore the 4-unit living-room / kitchen opening (the 6-unit gap looked like a missing wall).
+        //    Move the back half of that divider EAST to x = -1: it was crossing the hallway mouth at
+        //    x = -2 and appeared as a rectangular block in the view from the living room. With this
+        //    change the full x = -4..-1 mouth is clear and the living-room side is untouched.
+        changed += SetWall(world, "Wall_Kitchen_Divider_Front_1", new Vector3(-2f, 1.5f, -4f), new Vector3(0.3f, 3f, 4f));
+        changed += SetWall(world, "Wall_Kitchen_Divider_Back_1", new Vector3(-1f, 1.5f, 4.075f), new Vector3(0.3f, 3f, 4.15f));
+        changed += SetLintel(world, "Lintel_Kitchen", new Vector3(-2f, 2.7f, 0f), new Vector3(0.3f, 0.6f, 4f));
 
-        // 3. Fill the empty front half of the living room without changing any scale.
+        // 4. Fill the empty front half of the living room without changing any scale.
         changed += SetLocal(world.Find(Living + "/loungeChair"), new Vector3(-10.4f, 0f, 1.5f));
         changed += SetLocal(world.Find(Living + "/lampRoundFloor"), new Vector3(-8.3f, 0f, -1f));
         changed += SetLocal(world.Find(Living + "/Lamp_Floor"), new Vector3(-8f, 1.9f, -0.8f));
 
-        // 4. The flashlight was left hanging in mid-air: put it back on the coffee table.
+        // 5. The flashlight was left hanging in mid-air: put it back on the coffee table.
         GameObject pickup = GameObject.Find("Flashlight_Pickup");
         if (pickup != null)
         {
@@ -67,7 +94,7 @@ public static class FixCompactLayoutDetails
             }
         }
 
-        // 5. Sounds and scares were never saved into the scene.
+        // 6. Sounds and scares were never saved into the scene.
         SetupMonsterAudioAndScares.Setup();
 
         // Walls moved: rebake the NavMesh and recheck the patrol points.
