@@ -59,21 +59,21 @@ public class HidingSpot : MonoBehaviour
         busy = true;
         NoiseSystem.Make(transform.position, 0.3f, 6f); // opening the doors makes a little noise
         SetDoors(true);
-        yield return new WaitForSeconds(doorTime);
 
-        // Did the monster see him go in? (It is looking at him right now.)
+        // Did the monster see him go in? (It is looking at him right now, before he steps in.)
         MonsterSenses senses = FindFirstObjectByType<MonsterSenses>();
         bool seen = senses != null && senses.CanSeePlayer;
 
         Transform player = movement.transform;
         CharacterController controller = movement.GetComponent<CharacterController>();
 
-        // The player stops being a player for a while: no movement, no steps, no flashlight, not visible.
+        // From now on the player does not control himself: no movement, no steps, no flashlight.
         switchedOff = new Behaviour[]
         {
             movement,
             movement.GetComponent<PlayerRun>(),
             movement.GetComponent<PlayerNoise>(),
+            movement.GetComponent<PlayerCrouch>(),
             movement.GetComponentInChildren<FlashlightController>(true)
         };
         foreach (Behaviour b in switchedOff) if (b != null) b.enabled = false;
@@ -81,6 +81,29 @@ public class HidingSpot : MonoBehaviour
         Light flashlight = movement.GetComponentInChildren<Light>(true);
         if (flashlight != null) flashlight.enabled = false;
 
+        controller.enabled = false;
+
+        // He curls up and steps into the furniture while the doors open (you can see it in the isometric view).
+        PlayerAnimator animator = movement.GetComponent<PlayerAnimator>();
+        if (animator != null) animator.SetHiding(true);
+
+        Vector3 from = player.position;
+        Vector3 inside = InsidePosition();
+        Vector3 goal = new Vector3(inside.x, from.y, inside.z);
+        Vector3 way = goal - from;
+        way.y = 0f;
+        Quaternion fromRotation = player.rotation;
+        Quaternion toRotation = way.sqrMagnitude > 0.01f ? Quaternion.LookRotation(way) : fromRotation;
+
+        for (float t = 0f; t < doorTime; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / doorTime);
+            player.position = Vector3.Lerp(from, goal, k);
+            player.rotation = Quaternion.Slerp(fromRotation, toRotation, Mathf.Min(1f, k * 3f));
+            yield return null;
+        }
+
+        // Inside: now he is not visible, and he looks out.
         playerRenderers = player.GetComponentsInChildren<Renderer>();
         rendererWasOn = new bool[playerRenderers.Length];
         for (int i = 0; i < playerRenderers.Length; i++)
@@ -89,10 +112,7 @@ public class HidingSpot : MonoBehaviour
             playerRenderers[i].enabled = false;
         }
 
-        // Inside the furniture, looking out.
-        controller.enabled = false;
-        Vector3 inside = InsidePosition();
-        player.position = new Vector3(inside.x, player.position.y, inside.z);
+        player.position = goal;
         player.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
 
         PlayerStatus.IsHidden = true;
@@ -112,20 +132,12 @@ public class HidingSpot : MonoBehaviour
         busy = true;
         NoiseSystem.Make(transform.position, 0.3f, 6f);
         SetDoors(true);
-        yield return new WaitForSeconds(doorTime * 0.8f);
 
         Transform player = movement.transform;
         CharacterController controller = movement.GetComponent<CharacterController>();
 
-        player.position = ExitPosition(player.position.y);
-        controller.enabled = true;
-
-        if (switchedOff != null)
-        {
-            foreach (Behaviour b in switchedOff) if (b != null) b.enabled = true;
-        }
-
-        // Each renderer goes back to how it was (in first person the body stays hidden).
+        // The doors open: he is visible again (each renderer as it was: in first person the body stays hidden),
+        // the dark view from inside is gone, and from now on the monster can see him.
         for (int i = 0; i < playerRenderers.Length; i++)
         {
             if (playerRenderers[i] != null) playerRenderers[i].enabled = rendererWasOn[i];
@@ -136,7 +148,35 @@ public class HidingSpot : MonoBehaviour
         occupied = false;
         UpdatePrompt();
 
-        yield return new WaitForSeconds(0.8f);
+        // He steps out to a free spot in front of the furniture.
+        Vector3 from = player.position;
+        Vector3 exit = ExitPosition(from.y);
+        Vector3 way = exit - from;
+        way.y = 0f;
+        Quaternion fromRotation = player.rotation;
+        Quaternion toRotation = way.sqrMagnitude > 0.01f ? Quaternion.LookRotation(way) : fromRotation;
+        float duration = doorTime * 0.9f;
+
+        for (float t = 0f; t < duration; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / duration);
+            player.position = Vector3.Lerp(from, exit, k);
+            player.rotation = Quaternion.Slerp(fromRotation, toRotation, Mathf.Min(1f, k * 3f));
+            yield return null;
+        }
+
+        player.position = exit;
+        controller.enabled = true;
+
+        if (switchedOff != null)
+        {
+            foreach (Behaviour b in switchedOff) if (b != null) b.enabled = true;
+        }
+
+        PlayerAnimator animator = movement.GetComponent<PlayerAnimator>();
+        if (animator != null) animator.SetHiding(false);
+
+        yield return new WaitForSeconds(0.6f);
         SetDoors(false);
         busy = false;
     }

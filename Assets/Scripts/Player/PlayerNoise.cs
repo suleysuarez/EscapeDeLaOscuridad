@@ -16,22 +16,26 @@ public class PlayerNoise : MonoBehaviour
     public float runLoudness = 1f;
     public float runRadius = 16f;
 
-    private CharacterController controller;
+    [Header("Crouching")]
+    [Tooltip("A crouched step is heard from this fraction of the walking distance, and is this fraction as loud.")]
+    [Range(0.05f, 1f)] public float crouchRadiusFactor = 0.3f;
+    [Range(0.05f, 1f)] public float crouchLoudnessFactor = 0.5f;
+
+    private PlayerMotion motion;
     private PlayerRun run;
+    private PlayerCrouch crouch;
     private float timer;
 
     void Start()
     {
-        controller = GetComponent<CharacterController>();
+        motion = PlayerMotion.Of(gameObject);
         run = GetComponent<PlayerRun>();
+        crouch = GetComponent<PlayerCrouch>();
     }
 
     void Update()
     {
-        Vector3 flat = controller.velocity;
-        flat.y = 0f;
-
-        if (flat.magnitude < 0.5f)
+        if (motion.Speed < 0.5f)
         {
             timer = 0f; // standing still: no noise, and the next step is heard at once
             return;
@@ -41,9 +45,13 @@ public class PlayerNoise : MonoBehaviour
         if (timer > 0f) return;
 
         bool running = run != null && run.IsRunning;
-        NoiseSystem.Make(transform.position,
-                         running ? runLoudness : walkLoudness,
-                         running ? runRadius : walkRadius);
-        timer = running ? runInterval : walkInterval;
+        bool crouching = crouch != null && crouch.IsCrouching;
+
+        float loudness = running ? runLoudness : walkLoudness;
+        float radius = running ? runRadius : walkRadius;
+        if (crouching) { loudness *= crouchLoudnessFactor; radius *= crouchRadiusFactor; }
+
+        NoiseSystem.Make(transform.position, loudness, radius);
+        timer = running ? runInterval : walkInterval * (crouching ? 1.5f : 1f);
     }
 }
