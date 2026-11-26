@@ -17,7 +17,7 @@ using UnityEngine.AI;
 //                flashlight, from behind, through a wall, hidden?
 //   3. Chase     chase -> search -> patrol when it loses the player
 //   4. Hiding    it finds a player it saw go in, and it does NOT find one it did not see go in
-//   5. Escape    a running player with the monster 8 units behind: can he get away on a straight run?
+//   5. Escape    a running player with the monster 8 units behind: can he get away on a long run?
 public class MonsterBehaviorTests : MonoBehaviour
 {
     const string Flag = "EscapeRunBehaviorTests";
@@ -546,19 +546,43 @@ public class MonsterBehaviorTests : MonoBehaviour
         brain.enabled = true;
         if (flashlight != null) flashlight.enabled = false;
 
+        // The old goal (x = 44) belonged to the pre-compact house and is now outside the map. Pick the
+        // reachable patrol point that gives the longest walking route from the living-room start instead.
         Vector3 start = Snap(new Vector3(-8f, 0f, 2f));
-        Vector3 goal = Snap(new Vector3(44f, 0f, 4f));
-        Vector3 monsterStart = Snap(new Vector3(-16f, 0f, 2f));
-
+        Vector3 goal = start;
         NavMeshPath path = new NavMeshPath();
-        if (!NavMesh.CalculatePath(start, goal, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+        float pathLength = -1f;
+
+        foreach (MonsterPatrolPoint p in points)
         {
-            report.AppendLine("  [n/a] no complete path for the run.");
+            Vector3 candidate = Snap(p.transform.position);
+            NavMeshPath candidatePath = new NavMeshPath();
+            if (!NavMesh.CalculatePath(start, candidate, NavMesh.AllAreas, candidatePath)
+                || candidatePath.status != NavMeshPathStatus.PathComplete) continue;
+
+            float length = 0f;
+            for (int i = 0; i < candidatePath.corners.Length - 1; i++)
+                length += Vector3.Distance(candidatePath.corners[i], candidatePath.corners[i + 1]);
+
+            if (length > pathLength)
+            {
+                pathLength = length;
+                goal = candidate;
+                path = candidatePath;
+            }
+        }
+
+        if (pathLength < 20f)
+        {
+            report.AppendLine("  [n/a] no complete run of at least 20 m in the current layout.");
             yield break;
         }
 
-        float pathLength = 0f;
-        for (int i = 0; i < path.corners.Length - 1; i++) pathLength += Vector3.Distance(path.corners[i], path.corners[i + 1]);
+        // Put the monster behind the player along the first leg of that route, 8 m away.
+        Vector3 forward = path.corners.Length > 1 ? path.corners[1] - start : goal - start;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
+        Vector3 monsterStart = Snap(start - forward.normalized * 8f);
 
         PlaceMonster(monsterStart, 90f);
         brain.ResetToPatrol();
@@ -612,8 +636,8 @@ public class MonsterBehaviorTests : MonoBehaviour
         report.AppendLine("Result: " + (caught ? "CAUGHT after " + t.ToString("0.0") + " s" : arrived ? "reached the goal after " + t.ToString("0.0") + " s without being caught" : "time out")
                           + ". Smallest gap: " + minGap.ToString("0.0") + " m. State changes: " + string.Join("  ", stateLog));
 
-        // Fair: on a straight run a player running from 8 m behind gets away, but the monster keeps closing in.
-        Judge(!caught || t > 20f, true, "A straight run is not hopeless: " + (caught ? "caught after " + t.ToString("0.0") + " s (expected: not before 20 s)." : "not caught."));
+        // Fair: on a long run a player starting 8 m ahead gets away, but the monster keeps closing in.
+        Judge(!caught || t > 20f, true, "A long run is not hopeless: " + (caught ? "caught after " + t.ToString("0.0") + " s (expected: not before 20 s)." : "not caught."));
         Judge(minGap > 1f, true, "The monster really chases: smallest gap " + minGap.ToString("0.0") + " m (a gap that stays at 8 m would mean it does not chase).");
         Judge(nav.runSpeed >= runSpeed - 0.01f, true, "The monster is at least as fast as the running player (" + nav.runSpeed.ToString("0.0") + " vs " + runSpeed.ToString("0.0") + " m/s).");
     }
