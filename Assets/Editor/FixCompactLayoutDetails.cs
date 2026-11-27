@@ -81,7 +81,22 @@ public static class FixCompactLayoutDetails
         changed += SetLocal(world.Find(Living + "/lampRoundFloor"), new Vector3(-8.3f, 0f, -1f));
         changed += SetLocal(world.Find(Living + "/Lamp_Floor"), new Vector3(-8f, 1.9f, -0.8f));
 
-        // 5. The flashlight was left hanging in mid-air: put it back on the coffee table.
+        // 5. A picture and a window were stacked at the same point next to the cardboard boxes,
+        //    so the glass looked like a transparent box on the floor. Separate them along the real
+        //    living-room wall (z = 6, x = -8..-4): window near the hallway, picture farther left.
+        Vector3 oldPicture = new Vector3(-3.4f, 1.25f, 5.8f);
+        Vector3 newPicture = new Vector3(-7.5f, 1.25f, 5.8f);
+        Vector3 oldWindow = new Vector3(-3.4f, 1.7f, 5.82f);
+        Vector3 newWindow = new Vector3(-4.6f, 1.7f, 5.82f);
+        foreach (Transform t in world.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == "Picture" && (t.localPosition - oldPicture).sqrMagnitude < 0.01f)
+                changed += SetLocal(t, newPicture);
+            else if (t.name == "Window" && (t.localPosition - oldWindow).sqrMagnitude < 0.01f)
+                changed += SetLocal(t, newWindow);
+        }
+
+        // 6. The flashlight was left hanging in mid-air: put it back on the coffee table.
         GameObject pickup = GameObject.Find("Flashlight_Pickup");
         if (pickup != null)
         {
@@ -94,7 +109,7 @@ public static class FixCompactLayoutDetails
             }
         }
 
-        // 6. Sounds and scares were never saved into the scene.
+        // 7. Sounds and scares were never saved into the scene.
         SetupMonsterAudioAndScares.Setup();
 
         // Walls moved: rebake the NavMesh and recheck the patrol points.
