@@ -1,0 +1,44 @@
+=== Nivel 2 (bosque): comprobación ===
+
+  [ok]   La escena Level2_Forest está en Build Settings.
+  [ok]   El Nivel 2 va justo después del Nivel 1 en Build Settings.
+  [ok]   Existe Assets/Prefabs/Player.prefab.
+  [ok]   Existe Assets/Prefabs/Monster.prefab.
+  [ok]   Existe el entorno 'Forest'.
+  [ok]   Existe el punto de aparición del jugador.
+  [ok]   Existe el punto de aterrizaje del helicóptero.
+  [ok]   Existe la torre de comunicaciones.
+  [ok]   La caseta ha sido eliminada.
+  [ok]   El NavMeshSurface está en 'Forest'.
+  [ok]   Hay bosque suficiente (>= 40 troncos con collider): 96.
+  [ok]   El NavMesh está horneado (201 triángulos).
+  [ok]   El inicio del jugador está sobre el NavMesh.
+  [ok]   Se puede llegar a la fogata.
+  [ok]   Se puede llegar a la base de la torre.
+  [ok]   Se puede llegar a el claro del helicóptero.
+  [ok]   Se puede llegar a la zona del monstruo A.
+  [ok]   Se puede llegar a la zona del monstruo B.
+  [ok]   No hay islas inalcanzables en el bosque: 0 de 293 puntos al azar.
+  [ok]   Hay un jugador en la escena.
+  [ok]   Hay una cámara principal.
+  [ok]   Hay tres monstruos: 3.
+  [ok]   MonsterA tiene al menos 5 puntos de patrulla.
+  [ok]   MonsterC tiene al menos 5 puntos de patrulla.
+  [ok]   MonsterB tiene al menos 5 puntos de patrulla.
+  [ok]   Los tres monstruos tienen su propia zona de patrulla.
+  [ok]   Las tres zonas de patrulla son distintas.
+  [ok]   Uno de los monstruos empieza dormido: 1.
+  [ok]   Level2Spawns coloca al jugador y a los tres monstruos.
+  [ok]   El HUD de objetivos (Level2Objectives) está en la escena.
+  [ok]   La radio está conectada (LED, monstruo dormido y helicóptero).
+  [ok]   La radio pide tres baterías.
+  [ok]   Existen al menos 3 baterías recogibles: 3.
+  [ok]   El helicóptero y la zona de rescate están conectados.
+  [ok]   El helicóptero tiene rotores animados.
+  [ok]   La zona de rescate es un trigger.
+  [ok]   ScareDirector está listo para el bosque (sin puertas de habitación).
+  [ok]   La pantalla de captura está en la escena.
+  [ok]   La niebla nocturna está en la escena.
+  [ok]   El ambiente sonoro está en la escena.
+
+Resultado: 40 de 40 comprobaciones correctas.

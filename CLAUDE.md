@@ -18,7 +18,7 @@ sin ampliar innecesariamente el alcance.
 -   **Lenguaje:** C#.
 -   **Plataforma:** Windows.
 -   **Modo:** un jugador.
--   **Alcance:** tres niveles cortos.
+-   **Alcance:** dos niveles cortos (la casa y el bosque).
 
 No es un juego 2D tradicional ni un juego 3D con cámara libre.
 
@@ -34,17 +34,20 @@ dentro de la casa.
 Objetivos: - Explorar la casa. - Encontrar y usar la linterna. -
 Encontrar la llave. - Evitar a la criatura y salir.
 
-### Nivel 2: El sótano
+### Nivel 2: El bosque
 
-Encontrar tres fusibles, activar un generador y desbloquear la salida.
-Hay documentos y fotografías de desaparecidos, además de una nota que
-insinúa experimentos clandestinos. La criatura es más activa.
+El protagonista escapa de la casa y llega a un bosque nocturno. Encuentra
+una torre de comunicaciones abandonada con una radio de emergencia a la que
+le faltan tres baterías. Las baterías están: una junto a una fogata
+abandonada, otra en un árbol elevado y la tercera escondida entre rocas y
+vegetación. Al instalar las tres baterías y activar la radio se envía la
+señal, despierta un tercer monstruo y llega un helicóptero de rescate. Hay
+que subir a la torre, enviar la señal y sobrevivir hasta el aterrizaje del
+helicóptero y entrar en el claro.
 
-### Nivel 3: El bosque
-
-Encontrar tres componentes, reparar una radio en una cabaña y enviar una
-señal. Sobrevivir hasta el rescate. Al final aparecen luces y sirenas,
-la criatura retrocede y el protagonista es rescatado.
+Objetivos: explorar el bosque; encontrar las tres baterías; localizar la
+torre; subir a la torre y activar la radio; dirigirse al claro; sobrevivir
+a los tres monstruos; llegar al helicóptero.
 
 ### Final
 
@@ -80,12 +83,15 @@ sección 5). No usa machine learning.
 -   `Enter` o `R` en la pantalla de derrota: reintentar.
 -   Linterna del nivel 1: batería ilimitada.
 -   Llave (escondida al azar en un mueble): abrirá la salida del nivel 1.
--   Tres fusibles: activan el generador del nivel 2.
--   Tres componentes: permiten reparar la radio del nivel 3.
--   Escondites: 3 armarios y la ducha.
+-   Radio del nivel 2: necesita tres baterías (fogata, árbol elevado, escondida); al encenderla
+    despierta al tercer monstruo y llama al helicóptero.
+-   Tres monstruos en el bosque con la misma IA; el tercero duerme hasta
+    que se usa la radio.
+-   Escondites: solo en el nivel 1 (3 armarios y la ducha); el bosque no
+    tiene escondites.
 -   Captura: jumpscare y pantalla «¡TE ATRAPÓ!». El botón «Reintentar»
     reinicia solo el nivel actual.
--   Pausa por implementar.
+-   Pausa: `Escape` (reanudar, ayuda, opciones, reiniciar y salir).
 
 Teclas solo del Editor (pruebas): `N` ruido junto al jugador, `C` hacer
 que el monstruo «vea» al jugador, `B` provocar un susto, `U I O J K L`
@@ -102,8 +108,9 @@ Mantener todo simple: sin arrastrar, cantidades ni menús.
 
 ## 5. Estado actual del prototipo
 
-Última revisión: monstruo completo y verificado (etapas 1 a 8), nov 2026.
-Rama de trabajo `feat/monster-ai` (sale de `develop`), lista para unir.
+Última revisión: Nivel 2 (bosque) implementado, pendiente de probar en
+Unity, dic 2026. Rama de trabajo `feat/level2-forest` (sale de
+`feat/compact-house-layout`), sin unir todavía.
 
 ### 5.1 Cómo se trabaja en Unity
 
@@ -127,7 +134,14 @@ objeto `World` (escala x2), así que **no volver a ejecutarlos sin revisar**.
 | Setup Monster Senses | `PlayerRun`, `PlayerNoise` y `MonsterSenses` |
 | Setup Hiding And Capture | escondites, `GameFlow` + `CaptureSequence`, escena en Build Settings |
 | Setup Monster Audio And Scares | `MonsterAudio`, `ScareDirector`, `AmbientAudio`, `FearAudio` |
+| Setup Flashlight And Night Atmosphere | mejora la linterna existente (haz visible, polvo, balanceo) y activa la niebla suave del nivel |
+| Build Main Menu Scene | crea/hornea `Assets/Scenes/MainMenu.unity` y la pone primera en Build Settings |
+| Validate Main Menu | comprueba referencias, EventSystem y Build Settings del menú |
 | Run Monster Behavior Tests | pruebas automáticas del monstruo (ver 5.4) |
+| Create Reusable Prefabs | crea `Assets/Prefabs/Player.prefab` y `Monster.prefab` desde el Nivel 1 (ver 5.7) |
+| Build Level 2 Forest | crea/abre `Level2_Forest`, monta el bosque Kenney, la caseta, el helicóptero, la noche y hornea el NavMesh |
+| Setup Level 2 Gameplay | coloca jugador, tres monstruos, batería, radio, HUD y rescate; guarda la escena |
+| Validate Level 2 | comprueba el Nivel 2 sin jugar y escribe `docs/level2_report.txt` |
 
 Orden del monstruo: Build Monster > Navigation > Brain > Senses > Hiding
 And Capture > Audio And Scares. Cambiar el modelo: editar
@@ -149,7 +163,12 @@ resultado sin abrir Unity) y repetir Build Monster.
     «[E] ...») y **barra de objetos** (`PlayerItems`, iconos en
     `Assets/UI/Icons/`, selección y `G`).
 -   **Linterna** y **llave** recogibles; la llave está en un mueble al azar
-    (`KeySpawner`, `KeyContainer`, `OpenablePart`).
+    (`KeySpawner`, `KeyContainer`, `OpenablePart`) y se consume al abrir la
+    puerta principal. Sonidos de interacción en `InteractionSounds`
+    (puertas, muebles, recogida, caída y linterna). La linterna usa un Spot
+    Light real; `FlashlightBeam` añade haz visible, polvo y balanceo, y
+    `NightAtmosphere` una niebla suave (ver
+    `docs/documentacion-linterna.md`).
 -   **Monstruo** (`Assets/Scripts/Enemy/`): modelo Low Poly orgánico y
     animación procedural (`MonsterAnimator`); navegación (`MonsterNavigation`:
     abre puertas, se detiene 0.7 s ante una cerrada, avisa si se atasca);
@@ -162,6 +181,17 @@ resultado sin abrir Unity) y repetir Build Monster.
     (`ProceduralSounds`, `MonsterAudio`, `AmbientAudio`, `FearAudio`,
     `ListenerRig`) y sustos controlados (`ScareDirector`: puerta
     entreabierta, vistazo, vigila, ronda).
+-   **Menú principal** (`Assets/Scenes/MainMenu.unity`, primera escena): usa
+    como fondo `Assets/UI/MainMenu/MainMenuBackground.png` y botones reales de
+    Unity UI encima del arte (JUGAR, OPCIONES, CRÉDITOS, SALIR), con hover,
+    sonidos de interfaz y música. Los cuatro botones son de cristal ahumado
+    generado por código (`GlassButtonArt` + `MenuGlassButton` + shader
+    `Escape/GlassRim`): translúcidos, con grietas, borde desgastado, brillo
+    animado y respiración roja en JUGAR. Opciones ajusta música y efectos con
+    `AudioSettingsController`; Créditos es texto editable en el Inspector.
+    `MainMenuController` + `MainMenuBuilder` construyen la UI y
+    `Tools > Escape > Build Main Menu Scene` la hornea. Ver
+    `docs/documentacion-menu-principal.md`.
 -   `GameReset` restablece tiempo y estado compartido al recargar la escena.
 
 ### 5.3 Valores de equilibrio (ajustables en el Inspector)
@@ -193,41 +223,100 @@ alcanzable de delante o de los lados (`FindApproach`).
 
 ### 5.5 Pendiente
 
--   Puerta de salida de la casa (entrada, `z = -6`) que solo abre con la
-    llave; aviso al soltar/usar la llave.
--   Transición al nivel 2 y niveles 2 y 3 (fusibles, generador, componentes,
-    radio, bosque, final «¡HAS SOBREVIVIDO!»).
--   Pausa.
+-   **Probar el Nivel 2 en Unity** (Play Mode) y ajustar posiciones si
+    algún punto queda dentro de un árbol. El código compila y los
+    builders están listos, pero la prueba real sigue pendiente.
 -   Modelo Low Poly del protagonista (la cápsula basta por ahora).
 -   Texto de depuración «Monstruo: ...» arriba a la izquierda
     (`MonsterBrain.showDebug`): quitarlo antes de entregar.
 
 ### 5.6 Cosas a tener en cuenta
 
--   La escena `Level1_House` está en Build Settings (hace falta para
-    Reintentar y para exportar).
+-   Las escenas `Level1_House` y `Level2_Forest` están en Build Settings
+    (hacen falta para Reintentar, para la transición y para exportar).
+    `MainMenu` va primera y `Level2_Forest` justo después del Nivel 1.
 -   Guardar la escena (Ctrl+S) tras cada menú de Setup: añaden objetos.
 -   El aviso de Unity «Could not obtain organization details...» es de
     red/licencia y no afecta al proyecto.
 -   Si un script nuevo no aparece en Unity (error `type ... could not be
     found`), usar Assets > Refresh o reimportar el script.
+-   Inventario y sonido: ver `docs/documentacion-inventario-y-audio.md`.
+    Para la defensa oral, `docs/guion-inventario-y-musica.md` (guion corto con
+    scripts, líneas clave y palabras clave).
+
+### 5.7 Nivel 2 (bosque), implementado y rediseñado
+
+Estado: código completo y compilado (`dotnet build` sin errores), pero **sin
+probar todavía en Play Mode**. Documentación: `docs/documentacion-nivel-2.md`.
+
+-   **Escena** `Assets/Scenes/Level2_Forest.unity`, después de `Level1_House`
+    en Build Settings. Mapa de ~100 × 100 m (reducido ~33% desde 150×150):
+    inicio (0, −45), fogata (−25, −4) con batería 1, torre de comunicaciones
+    (0, 12) con radio en plataforma y batería 2 en árbol cercano, claro
+    (28, 4), batería 3 escondida (36, 14) y tres zonas de patrulla
+    (oeste, norte y este).
+-   **Bosque** con modelos de `Assets/Models/Forest/` (Kenney Nature Kit):
+    árboles, rocas, troncos, hierba, setas, camino de piedras, fogata con
+    partículas de llama y humo, claro y círculo de piedras. Los materiales
+    embebidos se sustituyen por materiales URP propios
+    (`Assets/Materials/Level2`) para que no salgan en rosa.
+-   **Caseta eliminada**: no existe en el nivel; sustituida por la torre de
+    comunicaciones.
+-   **Torre de comunicaciones** (`BuildTower`): estructura metálica con 4
+    postes, vigas horizontales, escalera visible, plataforma superior a 10.6 m,
+    antenas y radio instalada en la plataforma. Enlaces `NavMeshOffMeshLink`
+    (`ClimbLinks`) permiten que los monstruos suban a la torre y a 3 árboles
+    escalables.
+-   **Prefabs** `Assets/Prefabs/Player.prefab` y `Monster.prefab`, copias de
+    los objetos del Nivel 1. El Nivel 1 no se modifica.
+-   **Tres monstruos** con la misma IA: `MonsterBrain`, `MonsterSenses`,
+    `MonsterNavigation`, `MonsterAnimator` y `MonsterAudio`, cada uno con su
+    `patrolRoot`. El tercero empieza inactivo y despierta al usar la radio.
+-   **Tres baterías y radio**: `Level2Progress.BatteriesCollected` (0-3),
+    `Level2Pickup` recoge cada batería y `RadioStation` en la torre requiere
+    las 3 para activar la señal, encender el LED, despertar al tercer
+    monstruo y llamar al helicóptero.
+-   **HUD** `Level2Objectives`: 7 objetivos en la parte superior central más
+    contador `BATERÍAS: X/3`; se oculta en pausa, captura y final.
+-   **Helicóptero** `HelicopterSequence`: vuelo programado, rotores, luces,
+    aterrizaje, trigger de rescate y pantalla «¡HAS SOBREVIVIDO!». `R` vuelve
+    al menú.
+-   **Ambientación oscura**: luz ambiental más baja (0.015, 0.018, 0.025),
+    luna intensidad 0.2, niebla densidad 0.018, niebla más oscura.
+-   **Fogata con llamas reales**: `ParticleSystem` de llamas (naranja/amarillo)
+    y humo (gris), luz cálida puntual con parpadeo (`FireLightFlicker`).
+-   **Linterna en bosque**: intensidad 5.5, alcance 26 m, cono 100°, sin sombras
+    en tiempo real.
+-   **Compatibilidad multi-monstruo**: `MonsterBrain.StateChanged` informa del
+    cerebro emisor, `Captured` del captor; `CaptureSequence`, `PauseMenu`,
+    `ScareDirector`, `FearAudio`, `AmbientAudio` y `AudioSettingsController`
+    recorren todos los monstruos.
+-   **Transición**: `Level1Exit` tiene `nextSceneName = "Level2_Forest"` y `E`
+    continúa; `R` repite el nivel. `GameReset` limpia `Level2Progress`.
+-   **Orden de construcción**: Create Reusable Prefabs > Build Level 2 Forest >
+    Setup Level 2 Gameplay > Validate Level 2. Los tres builders son
+    idempotentes y cada uno borra su raíz (`Forest`, `Level2Gameplay`).
 
 ## 6. Estructura del proyecto
 
 ``` text
 Assets/
-├── Scenes/            Level1_House
+├── Scenes/            MainMenu, Level1_House y Level2_Forest
+├── Prefabs/           Player.prefab y Monster.prefab (creados desde el Nivel 1)
 ├── Scripts/
 │   ├── Player/        movimiento, correr, ruido, pasos, estado
 │   ├── Camera/        cámara isométrica, vista, oclusión de paredes
 │   ├── Enemy/         monstruo: cerebro, sentidos, navegación, audio, sustos
-│   ├── Interaction/   interacción, objetos, puertas, muebles, escondites
-│   ├── Level/         reinicio, sonidos procedurales, ambiente, oyente
-│   ├── UI/            captura y pantalla de derrota
+│   ├── Interaction/   interacción, objetos, puertas, muebles, escondites,
+│   │                  linterna, radio y recogidas del Nivel 2
+│   ├── Level/         reinicio, sonidos procedurales, ambiente, oyente,
+│   │                  progreso/objetivos/aparición del Nivel 2 y helicóptero
+│   ├── UI/            captura, derrota, pausa y opciones
 │   └── Testing/       pruebas del monstruo (solo Editor)
 ├── Editor/            menús Tools > Escape (construcción y Setup)
-├── Models/            muebles Kenney y el monstruo (mallas y datos)
+├── Models/            muebles Kenney, Kenney Nature Kit, monstruo y jugador
 ├── Materials/  Textures/  UI/  Navigation/  Settings/
+docs/                  documentación, incluida la del Nivel 2
 docs/reference/        imagen de referencia del monstruo y su render
 tools/monster/         generate_monster.py (genera el monstruo)
 ```
@@ -297,11 +386,19 @@ Actualizar esta lista al terminar cada paso.
     persecución y búsqueda, escondites, captura y reintento, sonidos y sustos.
 3.  [hecho] Pruebas de comportamiento: 34 correctas, 0 fallos. Unir
     `feat/monster-ai` a `develop` con un Pull Request.
-4.  Puerta de salida con llave y final del nivel 1.
-5.  Pausa.
-6.  Nivel 2 (el sótano) y nivel 3 (el bosque), reutilizando los sistemas.
-7.  Modelo Low Poly del protagonista.
-8.  Quitar los textos de depuración y revisar rendimiento en Intel UHD.
+4.  [hecho] Puerta de salida con llave y final del nivel 1.
+5.  [hecho] Aparición inicial: jugador fijo en el salón, monstruo aleatorio
+    y alejado, distancia mínima y periodo de gracia configurable.
+6.  [hecho] Pausa: menú con Escape, ayuda, opciones, reinicio y salida.
+7.  [hecho] Nivel 2 (el bosque): prefabs reutilizables, bosque Kenney reducido ~33%,
+    tres monstruos, tres baterías, radio en torre, HUD con contador, helicóptero y final.
+8.  Probar el Nivel 2 rediseñado en Unity (Play Mode): tercera persona con cuerpo completo,
+    primera persona, cambio de cámara, linterna, escalada, 3 baterías, radio bloqueada/activada,
+    3 monstruos patrullando y subiendo a la torre/árboles, activación del tercer monstruo,
+    helicóptero/final, `R`, pausa y captura. Ejecutar `Validate Level 2` y ajustar lo que falle;
+    después unir `feat/level2-forest` a `develop`.
+9.  Modelo Low Poly del protagonista.
+10. Quitar los textos de depuración y revisar rendimiento en Intel UHD.
 
 No avanzar a nuevas mecánicas mientras existan errores de compilación o
 el sistema actual no esté probado.
@@ -309,6 +406,6 @@ el sistema actual no esté probado.
 ## 11. Criterio de éxito
 
 El objetivo no es un juego comercial complejo. Se busca un prototipo
-universitario coherente, jugable y estable, con tres niveles cortos,
+universitario coherente, jugable y estable, con dos niveles cortos,
 controles comprensibles, estética Low Poly y sistemas sencillos
 implementados en Unity con C#.
