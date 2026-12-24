@@ -60,9 +60,19 @@ public class HidingSpot : MonoBehaviour
         NoiseSystem.Make(transform.position, 0.3f, 6f); // opening the doors makes a little noise
         SetDoors(true);
 
-        // Did the monster see him go in? (It is looking at him right now, before he steps in.)
-        MonsterSenses senses = FindFirstObjectByType<MonsterSenses>();
-        bool seen = senses != null && senses.CanSeePlayer;
+        // Did a monster see him go in? (It is looking at him right now, before he steps in.)
+        // In level 2 there are three monsters: any of them can see it, and only the one that saw
+        // it will know exactly where he is hiding.
+        bool seen = false;
+        MonsterBrain witness = null;
+        foreach (MonsterSenses senses in FindObjectsByType<MonsterSenses>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (senses == null || !senses.CanSeePlayer) continue;
+
+            seen = true;
+            witness = senses.GetComponent<MonsterBrain>();
+            break;
+        }
 
         Transform player = movement.transform;
         CharacterController controller = movement.GetComponent<CharacterController>();
@@ -118,6 +128,7 @@ public class HidingSpot : MonoBehaviour
         PlayerStatus.IsHidden = true;
         PlayerStatus.HideSpotPosition = transform.position;
         PlayerStatus.MonsterSawEntering = seen;
+        PlayerStatus.SawBrain = witness;
 
         SetDoors(false);
         occupied = true;
@@ -145,6 +156,7 @@ public class HidingSpot : MonoBehaviour
 
         PlayerStatus.IsHidden = false;
         PlayerStatus.MonsterSawEntering = false;
+        PlayerStatus.SawBrain = null;
         occupied = false;
         UpdatePrompt();
 
@@ -241,9 +253,11 @@ public class HidingSpot : MonoBehaviour
     // Dark wood all around and a thin vertical slit in the middle that "breathes": the crack between the doors.
     void OnGUI()
     {
-        if (!occupied || CaptureSequence.InProgress) return;
+        if (PauseMenu.IsOpen || !occupied || CaptureSequence.InProgress) return;
         if (Event.current.type != EventType.Repaint) return;
 
+        int previousDepth = GUI.depth;
+        GUI.depth = -50;
         if (fadeLeft == null) BuildFadeTextures();
 
         float w = Screen.width, h = Screen.height;
@@ -271,12 +285,27 @@ public class HidingSpot : MonoBehaviour
 
         if (hintStyle == null)
         {
-            hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            hintStyle.normal.textColor = new Color(0.8f, 0.74f, 0.66f, 0.85f);
+            hintStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                wordWrap = true,
+                richText = false
+            };
         }
 
-        hintStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(h / 48f));
-        GUI.Label(new Rect(0f, h * 0.9f, w, h * 0.06f), "Estás escondido  -  [E] salir", hintStyle);
+        hintStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(h / 36f), 18, 30);
+        hintStyle.normal.textColor = Color.white;
+        Rect hintBox = new Rect(w * 0.5f - Mathf.Min(260f, w * 0.44f), h * 0.855f,
+            Mathf.Min(520f, w * 0.88f), Mathf.Max(68f, h * 0.105f));
+        Fill(hintBox, new Color(0.015f, 0.02f, 0.012f, 0.92f));
+        string hint = "ESTÁS ESCONDIDO\n[E]  SALIR DEL ESCONDITE";
+        GUI.color = new Color(0f, 0f, 0f, 0.95f);
+        GUI.Label(new Rect(hintBox.x + 2f, hintBox.y + 2f, hintBox.width, hintBox.height), hint, hintStyle);
+        GUI.color = new Color(1f, 1f, 1f, 1f);
+        GUI.Label(hintBox, hint, hintStyle);
+        GUI.color = Color.white;
+        GUI.depth = previousDepth;
     }
 
     void Fill(Rect rect, Color color)

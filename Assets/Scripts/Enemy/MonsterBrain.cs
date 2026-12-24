@@ -29,13 +29,28 @@ public class MonsterBrain : MonoBehaviour
 {
     public enum MonsterState { Patrol, Investigate, Chase, Search, Capture, Scripted }
 
+    [Header("Start")]
+    [Tooltip("Seconds at the beginning of each run in which the monster patrols but cannot see, hear or catch the player.")]
+    public float initialGracePeriod = 6f;
+
     [Header("Patrol")]
+    [Tooltip("Optional. If assigned, this monster only uses the patrol points under this object. Empty = every point in the scene (level 1).")]
+    public Transform patrolRoot;
     public Vector2 patrolWait = new Vector2(2f, 5f);
     [Range(0f, 1f)] public float observeChance = 0.55f;
     [Tooltip("Do not patrol to points closer than this.")]
     public float minPatrolDistance = 8f;
     [Tooltip("How many of the last visited points are skipped.")]
     public int avoidRecent = 3;
+
+    [Header("Alert after the key (level 1)")]
+    [Tooltip("Patrol speed multiplier once the player has found the key.")]
+    public float alertPatrolSpeedFactor = 1.25f;
+    [Tooltip("Patrol pauses are multiplied by this in alert mode.")]
+    [Range(0.1f, 1f)] public float alertPatrolWaitFactor = 0.55f;
+    [Tooltip("In alert mode it accepts nearer patrol points, so it changes room more often.")]
+    public float alertMinPatrolDistance = 5f;
+    public int alertAvoidRecent = 2;
 
     [Header("Investigate")]
     public float reactTime = 0.9f;
@@ -46,6 +61,8 @@ public class MonsterBrain : MonoBehaviour
     [Header("Chase")]
     [Tooltip("Seconds without seeing the player before it starts to search.")]
     public float loseSightTime = 2.5f;
+    [Tooltip("In alert mode it keeps the last sighting in mind for a little longer.")]
+    public float alertLoseSightTime = 3.5f;
     public float captureDistance = 2.2f;
     [Tooltip("At the start of a chase it runs at this fraction of its speed, and reaches full speed in 'ramp time'.")]
     [Range(0.4f, 1f)] public float chaseStartFactor = 0.75f;
@@ -59,8 +76,16 @@ public class MonsterBrain : MonoBehaviour
     public Vector2 searchLookTime = new Vector2(2.5f, 4f);
     [Tooltip("Base search time. A long chase adds up to 40% of its length (max 20 s).")]
     public float searchMaxTime = 16f;
+    [Tooltip("Extra search seconds once the key has been found.")]
+    public float alertSearchTimeBonus = 10f;
     [Tooltip("Speed while searching, as a multiple of the walking speed.")]
     public float searchSpeedFactor = 1.45f;
+    [Tooltip("Search speed multiplier in alert mode.")]
+    public float alertSearchSpeedFactor = 1.15f;
+    [Tooltip("Extra random stops and hiding places checked in alert mode.")]
+    public int alertSearchExtraPoints = 2;
+    public int alertHideSpotsExtra = 1;
+    public float alertSearchRadiusBonus = 3f;
     [Tooltip("When it loses the player it stands confused for this long before it moves.")]
     public float lostPause = 1f;
     [Tooltip("How many hiding places near the last known position it checks.")]
@@ -74,6 +99,8 @@ public class MonsterBrain : MonoBehaviour
 
     [Header("Debug")]
     public bool showDebug = true;
+    [Tooltip("Vertical slot for the debug text when several monsters share the screen (0, 1, 2...).")]
+    public int debugIndex = 0;
 
     [Header("Scripted (scares)")]
     [Tooltip("Speed while going to the place of a scare, as a multiple of the walking speed.")]
@@ -84,10 +111,13 @@ public class MonsterBrain : MonoBehaviour
     public float awayDistance = 28f;
 
     public MonsterState State { get; private set; }
-    public static event Action Captured;
+    // The brain that caught the player is sent, so the capture screen can film the right monster.
+    public static event Action<MonsterBrain> Captured;
 
-    // (previous state, new state). The audio and the scare director listen to it.
-    public event Action<MonsterState, MonsterState> StateChanged;
+    // (the brain, previous state, new state). The audio, the scare director and the tests listen to it.
+    // The brain is sent because level 2 has more than one monster: the scare director needs to know
+    // which of them changed state.
+    public event Action<MonsterBrain, MonsterState, MonsterState> StateChanged;
 
     private struct SearchStop
     {
@@ -105,6 +135,8 @@ public class MonsterBrain : MonoBehaviour
     private MonsterPatrolPoint currentPoint;
 
     private float stateTime;
+    private bool searchAfterRadioInvestigation;
+    private float graceUntil;           // short protected phase at the beginning of a run
     private int phase;                 // sub-step inside a state
     private float timer;               // generic timer of the current phase
 
@@ -126,6 +158,9 @@ public class MonsterBrain : MonoBehaviour
 
     private bool debugSeePlayer;
 
+    private bool alerted;             // set when the level 1 key is found; never changes the state machine itself
+    private bool nextAlertRoom = true; // alternates living-room patrols with the rest of the house
+
     private Vector3 scriptPosition;
     private Vector3 scriptLookAt;
     private bool scriptFollowPlayer;
@@ -134,8 +169,19 @@ public class MonsterBrain : MonoBehaviour
 
     private float awayUntil;
     private float preferMin, preferMax, preferUntil;
+    private Vector3 preferAreaCenter;
+    private bool preferPlayerArea = true;
 
     public bool PlayerSeenNow { get { return Time.time - lastSeenTime < 0.35f; } }
+    public bool IsAlerted { get { return alerted; } }
+
+    // What this brain patrols and how it moves. Used by ScareDirector to keep every scare in the
+    // area of the monster that performs it.
+    public MonsterPatrolPoint[] PatrolPoints { get { return patrolPoints; } }
+    public MonsterNavigation Navigation { get { return nav; } }
+
+    // True during the first seconds of a run. The monster still patrols, but the senses are muted.
+    public bool GraceActive { get { return Time.time < graceUntil; } }
 
     void Start()
     {
@@ -149,7 +195,11 @@ public class MonsterBrain : MonoBehaviour
             playerController = movement.GetComponent<CharacterController>();
         }
 
-        patrolPoints = FindObjectsByType<MonsterPatrolPoint>(FindObjectsSortMode.None);
+        // Each monster can own a small patrol area. Without a root it keeps the old behaviour
+        // (all the points in the scene), so level 1 does not change.
+        patrolPoints = patrolRoot != null
+            ? patrolRoot.GetComponentsInChildren<MonsterPatrolPoint>(true)
+            : FindObjectsByType<MonsterPatrolPoint>(FindObjectsSortMode.None);
         if (patrolPoints.Length == 0)
         {
             Debug.LogWarning("MonsterBrain: there are no patrol points. Run Tools > Escape > Setup Monster Brain.", this);
@@ -161,8 +211,13 @@ public class MonsterBrain : MonoBehaviour
         {
             if (t.name.StartsWith("HideSpot")) spots.Add(t);
         }
+        foreach (SimpleHidingSpot spot in FindObjectsByType<SimpleHidingSpot>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (spot != null && !spots.Contains(spot.transform)) spots.Add(spot.transform);
+        }
         hideSpots = spots.ToArray();
 
+        graceUntil = Time.time + Mathf.Max(0f, initialGracePeriod);
         SetState(MonsterState.Patrol);
     }
 
@@ -170,6 +225,8 @@ public class MonsterBrain : MonoBehaviour
 
     public void ReportPlayerSeen(Vector3 position)
     {
+        if (GraceActive || PlayerStatus.IsHidden) return;
+
         // Where the player is going: smoothed velocity from the last sightings.
         if (hasKnownPosition && Time.time - lastSeenTime < 0.5f)
         {
@@ -190,6 +247,7 @@ public class MonsterBrain : MonoBehaviour
 
     public void HearNoise(Vector3 position, float loudness = 1f)
     {
+        if (GraceActive) return;
         if (State == MonsterState.Chase || State == MonsterState.Capture) return;
 
         // While investigating, only a louder noise changes the target.
@@ -200,11 +258,63 @@ public class MonsterBrain : MonoBehaviour
         SetState(MonsterState.Investigate);
     }
 
+    // The tower radio uses the existing investigation and search states. This clears the
+    // opening grace period for this story event, sends the monster through normal NavMesh
+    // movement to the sound, then starts a wider search around that point after arrival.
+    public bool InvestigateRadioNoise(Vector3 position, float loudness = 1f)
+    {
+        if (State == MonsterState.Chase || State == MonsterState.Capture || State == MonsterState.Scripted) return false;
+
+        graceUntil = Time.time;
+        searchAfterRadioInvestigation = true;
+        hasKnownPosition = true;
+        lastKnownPosition = position;
+        lastSeenTime = Time.time;
+        lastKnownVelocity = Vector3.zero;
+        noisePosition = position;
+        noiseLoudness = loudness;
+        SetState(MonsterState.Investigate);
+        return State == MonsterState.Investigate;
+    }
+
+    // Called once by Level1KeyObserver. The existing state machine keeps running; only the
+    // patrol/search parameters change, so sight, hearing, doors and capture stay untouched.
+    public void SetAlert(bool alert)
+    {
+        if (alerted == alert) return;
+
+        alerted = alert;
+        nextAlertRoom = true;
+        recent.Clear();
+
+        if (alert && State == MonsterState.Patrol && nav != null)
+        {
+            StartPatrolMove(); // the increase in pace is felt immediately
+        }
+    }
+
     // ---------- State machine ----------
 
     void SetState(MonsterState next)
     {
+        // During the initial grace period it may only patrol. This also blocks forced scares
+        // and hidden-player captures from changing the state machine too early.
+        if (GraceActive && (next == MonsterState.Chase || next == MonsterState.Capture))
+        {
+            next = MonsterState.Patrol;
+        }
+
+        // A hiding spot is a safe place. The monster may search and inspect it, but it
+        // cannot trigger the capture system while the player is inside it.
+        if (next == MonsterState.Capture && PlayerStatus.IsHidden)
+        {
+            if (State == MonsterState.Search) return;
+            next = MonsterState.Search;
+        }
+
         MonsterState previous = State;
+        if (next != MonsterState.Investigate && next != MonsterState.Search)
+            searchAfterRadioInvestigation = false;
         if (previous == MonsterState.Chase) lastChaseDuration = stateTime;
 
         State = next;
@@ -212,7 +322,7 @@ public class MonsterBrain : MonoBehaviour
         phase = 0;
         timer = 0f;
 
-        if (StateChanged != null) StateChanged(previous, next);
+        if (StateChanged != null) StateChanged(this, previous, next);
 
         switch (next)
         {
@@ -232,7 +342,8 @@ public class MonsterBrain : MonoBehaviour
                 break;
 
             case MonsterState.Search:
-                searchBudget = searchMaxTime + Mathf.Min(lastChaseDuration, 20f) * 0.4f;
+                searchBudget = searchMaxTime + (alerted ? alertSearchTimeBonus : 0f)
+                               + Mathf.Min(lastChaseDuration, 20f) * 0.4f;
                 BuildSearchPlan();
 
                 if (previous == MonsterState.Chase)
@@ -260,7 +371,7 @@ public class MonsterBrain : MonoBehaviour
             case MonsterState.Capture:
                 nav.Stop();
                 Play(MonsterAnimator.AnimState.Capture);
-                if (Captured != null) Captured();
+                if (Captured != null) Captured(this);
                 break;
         }
     }
@@ -273,7 +384,7 @@ public class MonsterBrain : MonoBehaviour
         stateTime += Time.deltaTime;
 
         // Seeing the player starts the chase from any state except the capture.
-        if (PlayerSeenNow && State != MonsterState.Chase && State != MonsterState.Capture)
+        if (!PlayerStatus.IsHidden && PlayerSeenNow && State != MonsterState.Chase && State != MonsterState.Capture)
         {
             SetState(MonsterState.Chase);
         }
@@ -310,22 +421,35 @@ public class MonsterBrain : MonoBehaviour
         phase = 0;
         Play(MonsterAnimator.AnimState.Idle);
 
-        List<MonsterPatrolPoint> candidates = new List<MonsterPatrolPoint>();
+        float minDistance = alerted ? alertMinPatrolDistance : minPatrolDistance;
+        bool hasAlertZones = false;
         foreach (MonsterPatrolPoint p in patrolPoints)
         {
-            if (p == null || recent.Contains(p)) continue;
-            if (Vector3.Distance(p.transform.position, transform.position) < minPatrolDistance) continue;
-            if (Time.time < awayUntil && Vector3.Distance(p.transform.position, player.position) < awayDistance) continue;
-            candidates.Add(p);
+            if (p != null && p.alertPatrolZone) { hasAlertZones = true; break; }
         }
+
+        // In alert mode it alternates a lap of the living room with a lap of the other rooms.
+        bool fixedAreaPreference = !preferPlayerArea && Time.time < preferUntil;
+        bool roomTurn = !fixedAreaPreference && alerted && hasAlertZones && nextAlertRoom;
+        bool otherTurn = !fixedAreaPreference && alerted && hasAlertZones && !nextAlertRoom;
+
+        List<MonsterPatrolPoint> candidates = CollectPatrolCandidates(minDistance);
+        if (roomTurn || otherTurn)
+        {
+            candidates.RemoveAll(p => roomTurn ? !p.alertPatrolZone : p.alertPatrolZone);
+            if (candidates.Count == 0) candidates = CollectPatrolCandidates(minDistance); // no alternative: use any point
+        }
+
+        float speed = alerted ? nav.walkSpeed * alertPatrolSpeedFactor : nav.walkSpeed;
 
         while (candidates.Count > 0)
         {
             MonsterPatrolPoint chosen = PickWeighted(candidates);
 
-            if (nav.MoveTo(chosen.transform.position))
+            if (nav.MoveTo(chosen.transform.position, speed))
             {
                 currentPoint = chosen;
+                if (alerted && hasAlertZones) nextAlertRoom = !chosen.alertPatrolZone;
                 return;
             }
 
@@ -338,6 +462,19 @@ public class MonsterBrain : MonoBehaviour
         timer = 1f;
     }
 
+    List<MonsterPatrolPoint> CollectPatrolCandidates(float minDistance)
+    {
+        List<MonsterPatrolPoint> candidates = new List<MonsterPatrolPoint>();
+        foreach (MonsterPatrolPoint p in patrolPoints)
+        {
+            if (p == null || recent.Contains(p)) continue;
+            if (Vector3.Distance(p.transform.position, transform.position) < minDistance) continue;
+            if (Time.time < awayUntil && Vector3.Distance(p.transform.position, player.position) < awayDistance) continue;
+            candidates.Add(p);
+        }
+        return candidates;
+    }
+
     // The longer ago a point was visited, the more likely it is chosen: the route keeps changing.
     MonsterPatrolPoint PickWeighted(List<MonsterPatrolPoint> candidates)
     {
@@ -347,12 +484,15 @@ public class MonsterBrain : MonoBehaviour
         for (int i = 0; i < candidates.Count; i++)
         {
             weights[i] = Mathf.Clamp(Time.time - candidates[i].lastVisitTime, 5f, 150f);
+            if (alerted && candidates[i].alertPatrolZone) weights[i] *= 1.5f;
 
-            // "Prowl": for a while it prefers the places that are near the player (but not on top of him).
+            // A temporary preference biases existing NavMesh patrol points toward the player
+            // or a fixed landmark. Movement remains on the existing navigation system.
             if (Time.time < preferUntil)
             {
-                float d = Vector3.Distance(candidates[i].transform.position, player.position);
-                if (d >= preferMin && d <= preferMax) weights[i] *= 3f;
+                Vector3 target = preferPlayerArea ? player.position : preferAreaCenter;
+                float d = Vector3.Distance(candidates[i].transform.position, target);
+                if (d >= preferMin && d <= preferMax) weights[i] *= preferPlayerArea ? 3f : 8f;
             }
 
             total += weights[i];
@@ -380,7 +520,14 @@ public class MonsterBrain : MonoBehaviour
             if (currentPoint.waitMax >= 0f) max = currentPoint.waitMax;
 
             recent.Enqueue(currentPoint);
-            while (recent.Count > avoidRecent) recent.Dequeue();
+            int keep = alerted ? alertAvoidRecent : avoidRecent;
+            while (recent.Count > keep) recent.Dequeue();
+        }
+
+        if (alerted)
+        {
+            min *= alertPatrolWaitFactor;
+            max *= alertPatrolWaitFactor;
         }
 
         timer = UnityEngine.Random.Range(min, Mathf.Max(min, max));
@@ -418,7 +565,15 @@ public class MonsterBrain : MonoBehaviour
 
             case 2: // looking for whoever made it
                 timer -= Time.deltaTime;
-                if (timer <= 0f) SetState(MonsterState.Patrol);
+                if (timer <= 0f)
+                {
+                    if (searchAfterRadioInvestigation)
+                    {
+                        searchAfterRadioInvestigation = false;
+                        SetState(MonsterState.Search);
+                    }
+                    else SetState(MonsterState.Patrol);
+                }
                 break;
         }
     }
@@ -427,10 +582,11 @@ public class MonsterBrain : MonoBehaviour
 
     void UpdateChase()
     {
-        // Close enough and it has just seen the player: caught.
+        // Close enough (both horizontally and vertically) and it has just seen the player: caught.
         Vector3 flat = player.position - transform.position;
+        float heightDiff = Mathf.Abs(flat.y);
         flat.y = 0f;
-        if (flat.magnitude < captureDistance && Time.time - lastSeenTime < 0.7f)
+        if (flat.magnitude < captureDistance && heightDiff < 2.2f && Time.time - lastSeenTime < 0.7f)
         {
             SetState(MonsterState.Capture);
             return;
@@ -447,6 +603,8 @@ public class MonsterBrain : MonoBehaviour
             float speed = nav.runSpeed * Mathf.Lerp(chaseStartFactor, 1f, ramp);
 
             Vector3 target = ChaseTarget(flat.magnitude, speed);
+            Vector3 towerLanding;
+            if (nav.TryGetTowerLanding(target, out towerLanding)) target = towerLanding;
             if (!nav.MoveTo(target, speed, 6f) && PlayerSeenNow)
             {
                 nav.MoveTo(player.position, speed, 6f); // the predicted point failed: go straight to him
@@ -454,7 +612,8 @@ public class MonsterBrain : MonoBehaviour
         }
 
         // It lost the player: it goes where it last saw the player and searches there.
-        if (!PlayerSeenNow && Time.time - lastSeenTime > loseSightTime)
+        float grace = alerted ? alertLoseSightTime : loseSightTime;
+        if (!PlayerSeenNow && Time.time - lastSeenTime > grace)
         {
             SetState(MonsterState.Search);
         }
@@ -479,8 +638,32 @@ public class MonsterBrain : MonoBehaviour
         searchPlan.Clear();
         searchIndex = 0;
 
+        float radius = searchRadius + (alerted ? alertSearchRadiusBonus : 0f);
+        int points = searchPoints + (alerted ? alertSearchExtraPoints : 0);
+        int spots = hideSpotsToCheck + (alerted ? alertHideSpotsExtra : 0);
+
+        // Only the monster that actually saw the player go into a hiding place knows where he is.
+        bool sawMe = PlayerStatus.MonsterSawEntering
+                     && (PlayerStatus.SawBrain == null || PlayerStatus.SawBrain == this);
+
         Vector3 center = hasKnownPosition ? lastKnownPosition : transform.position;
         AddSearchStop(center, null);
+
+        // Alert mode: revisit the last known position and its immediate surroundings more often.
+        if (alerted && hasKnownPosition)
+        {
+            for (int i = 0; i < alertSearchExtraPoints; i++)
+            {
+                for (int attempt = 0; attempt < 8; attempt++)
+                {
+                    Vector2 offset = UnityEngine.Random.insideUnitCircle * radius * 0.6f;
+                    NavMeshHit nearHit;
+                    if (!NavMesh.SamplePosition(center + new Vector3(offset.x, 0f, offset.y), out nearHit, 2f, NavMesh.AllAreas)) continue;
+                    AddSearchStop(nearHit.position, null);
+                    break;
+                }
+            }
+        }
 
         // Where the player was heading when it lost him.
         if (lastKnownVelocity.sqrMagnitude > 0.5f)
@@ -495,7 +678,7 @@ public class MonsterBrain : MonoBehaviour
         foreach (Transform spot in hideSpots)
         {
             if (spot == null) continue;
-            if (Vector3.Distance(spot.position, center) <= searchRadius * 1.6f) near.Add(spot);
+            if (Vector3.Distance(spot.position, center) <= radius * 1.6f) near.Add(spot);
         }
 
         near.Sort((a, b) => Vector3.Distance(a.position, center).CompareTo(Vector3.Distance(b.position, center)));
@@ -503,7 +686,7 @@ public class MonsterBrain : MonoBehaviour
         mustInspect = null;
         Transform enteredSpot = null;
 
-        if (PlayerStatus.MonsterSawEntering)
+        if (sawMe)
         {
             Transform entered = null;
             float best = float.MaxValue;
@@ -522,7 +705,7 @@ public class MonsterBrain : MonoBehaviour
             }
         }
 
-        for (int i = 0; i < near.Count && i < hideSpotsToCheck + (PlayerStatus.MonsterSawEntering ? 1 : 0); i++)
+        for (int i = 0; i < near.Count && i < spots + (sawMe ? 1 : 0); i++)
         {
             Vector3 approach;
             if (FindApproach(near[i], out approach)) AddSearchStop(approach, near[i]);
@@ -545,11 +728,11 @@ public class MonsterBrain : MonoBehaviour
         }
 
         // A few random places around.
-        for (int i = 0; i < searchPoints; i++)
+        for (int i = 0; i < points; i++)
         {
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                Vector2 offset = UnityEngine.Random.insideUnitCircle * searchRadius;
+                Vector2 offset = UnityEngine.Random.insideUnitCircle * radius;
                 NavMeshHit hit;
                 if (NavMesh.SamplePosition(center + new Vector3(offset.x, 0f, offset.y), out hit, 2f, NavMesh.AllAreas))
                 {
@@ -620,7 +803,8 @@ public class MonsterBrain : MonoBehaviour
         while (searchIndex < searchPlan.Count)
         {
             Play(MonsterAnimator.AnimState.Idle);
-            if (nav.MoveTo(searchPlan[searchIndex].position, nav.walkSpeed * searchSpeedFactor)) { phase = 0; return; }
+            float speed = nav.walkSpeed * searchSpeedFactor * (alerted ? alertSearchSpeedFactor : 1f);
+            if (nav.MoveTo(searchPlan[searchIndex].position, speed)) { phase = 0; return; }
             searchIndex++; // unreachable: skip it
         }
 
@@ -664,16 +848,12 @@ public class MonsterBrain : MonoBehaviour
             {
                 FaceTowards(stop.hideSpot.position, 200f);
 
-                // Halfway through, it opens the hiding place: is somebody in there?
+                // Halfway through, it inspects the hiding place. Hiding remains safe;
+                // the search continues and the player can be detected after leaving it.
                 if (!inspected && timer < hideSpotWait.x * 0.5f)
                 {
                     inspected = true;
                     if (stop.hideSpot == mustInspect) mustInspect = null;
-                    if (PlayerStatus.IsHidden && Vector3.Distance(PlayerStatus.HideSpotPosition, stop.hideSpot.position) < 3.5f)
-                    {
-                        SetState(MonsterState.Capture); // found him
-                        return;
-                    }
                 }
             }
 
@@ -695,7 +875,7 @@ public class MonsterBrain : MonoBehaviour
     // With 'ambush' it starts a chase if the player comes too close. Only possible while patrolling.
     public bool BeginScripted(Vector3 position, float stay, Vector3 lookAt, bool followPlayer, bool ambush)
     {
-        if (State != MonsterState.Patrol) return false;
+        if (GraceActive || State != MonsterState.Patrol) return false;
 
         scriptPosition = position;
         scriptLookAt = lookAt;
@@ -724,9 +904,26 @@ public class MonsterBrain : MonoBehaviour
     // For the next 'seconds' the patrol prefers points between 'min' and 'max' units from the player.
     public void PreferPlayerArea(float min, float max, float seconds)
     {
+        if (GraceActive) return;
+
+        preferPlayerArea = true;
         preferMin = min;
         preferMax = max;
         preferUntil = Time.time + seconds;
+    }
+
+    // For a key-triggered alert, bias patrol toward an existing point near the entrance.
+    // This does not teleport the monster or alter its NavMesh pathing.
+    public void PreferPatrolArea(Vector3 center, float min, float max, float seconds)
+    {
+        preferPlayerArea = false;
+        preferAreaCenter = center;
+        preferMin = min;
+        preferMax = max;
+        preferUntil = Time.time + seconds;
+
+        if (State == MonsterState.Patrol && nav != null)
+            StartPatrolMove();
     }
 
     void UpdateScripted()
@@ -784,7 +981,11 @@ public class MonsterBrain : MonoBehaviour
         lastKnownVelocity = Vector3.zero;
         awayUntil = 0f;
         preferUntil = 0f;
+        alerted = false;
+        nextAlertRoom = true;
+        searchAfterRadioInvestigation = false;
         recent.Clear();
+        graceUntil = 0f; // test helper: behaviour tests need normal detection immediately
         SetState(MonsterState.Patrol);
     }
 
@@ -830,9 +1031,10 @@ public class MonsterBrain : MonoBehaviour
 
     void OnGUI()
     {
-        if (!showDebug) return;
+        if (PauseMenu.IsOpen || !showDebug) return;
 
-        string text = "Monstruo: " + State;
+        string text = "Monstruo: " + State + (GraceActive ? "  (inicio protegido)" : "")
+                      + (alerted ? "  (alerta por la llave)" : "");
         if (State == MonsterState.Search && searchPlan.Count > 0)
         {
             text += "  parada " + Mathf.Min(searchIndex + 1, searchPlan.Count) + "/" + searchPlan.Count
@@ -842,7 +1044,9 @@ public class MonsterBrain : MonoBehaviour
         if (nav != null && nav.IsOpeningDoor) text += "  (abriendo una puerta)";
         if (debugSeePlayer) text += "  (viendo al jugador)";
 
-        GUI.Label(new Rect(10, 10, 620, 24), text);
-        GUI.Label(new Rect(10, 30, 620, 24), "N = ruido junto al jugador   C = ver al jugador (activar/desactivar)");
+        // A different vertical slot per monster so the texts do not overlap in level 2.
+        float top = 10f + debugIndex * 46f;
+        GUI.Label(new Rect(10, top, 620, 24), text);
+        GUI.Label(new Rect(10, top + 20f, 620, 24), "N = ruido junto al jugador   C = ver al jugador (activar/desactivar)");
     }
 }

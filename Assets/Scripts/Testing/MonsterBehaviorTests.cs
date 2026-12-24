@@ -891,7 +891,7 @@ public class MonsterBehaviorTests : MonoBehaviour
         brain.StateChanged -= OnState;
     }
 
-    void OnState(MonsterBrain.MonsterState previous, MonsterBrain.MonsterState next)
+    void OnState(MonsterBrain source, MonsterBrain.MonsterState previous, MonsterBrain.MonsterState next)
     {
         stateLog.Add(next + "@" + (Time.time - stateLogStart).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s");
     }

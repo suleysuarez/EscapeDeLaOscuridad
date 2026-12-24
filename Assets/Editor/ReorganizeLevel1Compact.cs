@@ -215,8 +215,9 @@ public static class ReorganizeLevel1Compact
         int moved = 0, already = 0, missing = 0;
 
         // Actors and pickups (top-level, already in final world coordinates).
-        SetPosition("Player", new Vector3(-12f, 1f, -8f));
-        SetPosition("Monster", new Vector3(-10f, 0f, -6f));
+        // Keep the level-1 spawns consistent if this menu is ever run again.
+        SetPosition("Player", new Vector3(-17f, 1f, -3f));
+        SetPosition("Monster", new Vector3(-16f, 0f, 24f));
         SetPosition("Flashlight_Pickup", new Vector3(-11.8f, 1.1f, 8.2f));
         SetPosition("Key_Pickup", new Vector3(10f, 0.8f, 21.6f));
         FramePlayer(); // the camera must follow the compact spawn, not the old one at (0, 0, 0)

@@ -24,5 +24,8 @@ public static class GameReset
         PlayerStatus.IsHidden = false;
         PlayerStatus.MonsterSawEntering = false;
         PlayerStatus.HideSpotPosition = Vector3.zero;
+        PlayerStatus.SawBrain = null;
+        Level1Progress.Reset();
+        Level2Progress.Reset();
     }
 }

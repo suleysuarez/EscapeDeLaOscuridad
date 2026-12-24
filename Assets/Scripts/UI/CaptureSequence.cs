@@ -75,17 +75,21 @@ public class CaptureSequence : MonoBehaviour
     {
         InProgress = false;
 
-        // Until now the monster let the player go after a capture; from now on the capture is final.
-        MonsterBrain brain = FindFirstObjectByType<MonsterBrain>();
-        if (brain != null) brain.releaseAfterCapture = false;
+        // Until now the monsters let the player go after a capture; from now on the capture is final.
+        // Every monster has to be updated: in level 2 there are three of them.
+        foreach (MonsterBrain brain in FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            brain.releaseAfterCapture = false;
+        }
 
         BuildTextures();
     }
 
-    void OnCaptured()
+    // The brain that caught the player is the star of the scare; the others are stopped.
+    void OnCaptured(MonsterBrain captor)
     {
         if (phase != Phase.Playing) return;
-        StartCoroutine(Sequence());
+        StartCoroutine(Sequence(captor));
     }
 
     void Update()
@@ -99,7 +103,7 @@ public class CaptureSequence : MonoBehaviour
 
     // ================================================================ the scare and the settle
 
-    IEnumerator Sequence()
+    IEnumerator Sequence(MonsterBrain captor)
     {
         InProgress = true;
         phase = Phase.Scare;
@@ -110,8 +114,10 @@ public class CaptureSequence : MonoBehaviour
         bool wasFirstPerson = viewSwitch != null && viewSwitch.IsFirstPerson;
 
         FreezePlayer();
+        FreezeOtherMonsters(captor);
 
-        MonsterBrain brain = FindFirstObjectByType<MonsterBrain>();
+        // The monster that caught him (or the first one, in a scene with a single monster).
+        MonsterBrain brain = captor != null ? captor : FindFirstObjectByType<MonsterBrain>();
         Transform monster = brain != null ? brain.transform : null;
         Transform head = monster != null ? FindDeep(monster, "Head") : null;
         PlayerMovement movement = FindFirstObjectByType<PlayerMovement>();
@@ -169,7 +175,7 @@ public class CaptureSequence : MonoBehaviour
 
         AudioSource sound = cameraObject.AddComponent<AudioSource>();
         sound.spatialBlend = 0f;
-        sound.volume = scareVolume;
+        sound.volume = scareVolume * AudioSettingsController.SfxScale;
         sound.PlayOneShot(ProceduralSounds.Scare());
 
         Camera gameCamera = Camera.main;
@@ -331,8 +337,39 @@ public class CaptureSequence : MonoBehaviour
         CameraViewSwitch view = FindFirstObjectByType<CameraViewSwitch>();
         if (view != null) view.enabled = false;
 
-        MonsterBrain brain = FindFirstObjectByType<MonsterBrain>();
-        if (brain != null) brain.showDebug = false;
+        // No debug text over the scare (level 2 has up to three monsters).
+        foreach (MonsterBrain brain in FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            brain.showDebug = false;
+        }
+    }
+
+    // The monster that caught the player stays in the shot; the others stop dead so they cannot
+    // walk into the scare camera, make noise or capture the player a second time.
+    void FreezeOtherMonsters(MonsterBrain captor)
+    {
+        foreach (MonsterBrain other in FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (other == captor) continue;
+
+            other.enabled = false;
+            other.showDebug = false;
+
+            MonsterSenses senses = other.GetComponent<MonsterSenses>();
+            if (senses != null) senses.enabled = false;
+
+            MonsterNavigation navigation = other.GetComponent<MonsterNavigation>();
+            if (navigation != null) navigation.enabled = false;
+
+            MonsterAnimator animator = other.GetComponent<MonsterAnimator>();
+            if (animator != null) animator.enabled = false;
+
+            MonsterAudio audio = other.GetComponent<MonsterAudio>();
+            if (audio != null) audio.enabled = false;
+
+            NavMeshAgent agent = other.GetComponent<NavMeshAgent>();
+            if (agent != null) agent.enabled = false;
+        }
     }
 
     static Vector3 FacePoint(Transform head)
@@ -475,7 +512,7 @@ public class CaptureSequence : MonoBehaviour
         AudioSource click = gameObject.GetComponent<AudioSource>();
         if (click == null) click = gameObject.AddComponent<AudioSource>();
         click.spatialBlend = 0f;
-        click.PlayOneShot(ProceduralSounds.Click(), 0.9f);
+        click.PlayOneShot(ProceduralSounds.Click(), 0.9f * AudioSettingsController.SfxScale);
 
         yield return new WaitForSecondsRealtime(0.4f);
         Retry();

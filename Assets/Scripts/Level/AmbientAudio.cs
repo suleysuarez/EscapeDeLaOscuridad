@@ -38,9 +38,11 @@ public class AmbientAudio : MonoBehaviour
             if (movement.GetComponent<PlayerFootsteps>() == null) movement.gameObject.AddComponent<PlayerFootsteps>();
         }
 
-        // The monster's sounds, in case the setup menu was not run.
-        MonsterBrain brain = FindFirstObjectByType<MonsterBrain>();
-        if (brain != null && brain.GetComponent<MonsterAudio>() == null) brain.gameObject.AddComponent<MonsterAudio>();
+        // The monsters' sounds, in case the setup menu was not run (level 2 has three monsters).
+        foreach (MonsterBrain brain in FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (brain.GetComponent<MonsterAudio>() == null) brain.gameObject.AddComponent<MonsterAudio>();
+        }
 
         nextCreak = Time.time + Random.Range(8f, 16f);
         nextThump = Time.time + Random.Range(30f, 60f);
