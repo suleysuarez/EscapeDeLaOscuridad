@@ -254,6 +254,7 @@ Orden de construcción del Nivel 2: `Create Reusable Prefabs` → `Build Level 2
 
 | Documento | Contenido |
 |---|---|
+| [`docs/documentacion-nivel-1.md`](docs/documentacion-nivel-1.md) | La casa: llave, puerta de salida, escondites y aparición |
 | [`docs/documentacion-nivel-2.md`](docs/documentacion-nivel-2.md) | Diseño e implementación del Nivel 2 |
 | [`docs/documentacion-menu-principal.md`](docs/documentacion-menu-principal.md) | Menú principal |
 | [`docs/documentacion-menu-pausa.md`](docs/documentacion-menu-pausa.md) | Menú de pausa |
