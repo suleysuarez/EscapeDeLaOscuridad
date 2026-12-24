@@ -9,6 +9,7 @@ using UnityEngine;
 public static class ProceduralSounds
 {
     private static AudioClip scare, click, breath, growl, heartbeat, rain, drone, creak, thump;
+    private static AudioClip helicopter, radioStatic, beep, fire;
     private static readonly AudioClip[] steps = new AudioClip[3];
     private static readonly AudioClip[] playerSteps = new AudioClip[2];
 
@@ -344,6 +345,127 @@ public static class ProceduralSounds
 
         thump = Make("Thump", data, rate);
         return thump;
+    }
+
+    // ================================================================ the rescue (level 2)
+
+    // The rotor of the helicopter: a low blade slap over the engine. 4 seconds, whole cycles, so it loops.
+    public static AudioClip Helicopter()
+    {
+        if (helicopter != null) return helicopter;
+
+        const int rate = 22050;
+        const float duration = 4f;
+        int count = (int)(rate * duration);
+        float[] data = new float[count];
+        System.Random rng = new System.Random(91);
+        float low = 0f;
+
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)rate;
+
+            // 11 Hz and 12 Hz: whole numbers of cycles in four seconds.
+            float blade = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * 11f * t)), 6f);
+            float noise = (float)rng.NextDouble() * 2f - 1f;
+            low += (noise - low) * 0.05f;
+
+            float engine = Mathf.Sin(2f * Mathf.PI * 48f * t) + 0.5f * Mathf.Sin(2f * Mathf.PI * 73f * t);
+            float slap = low * blade * 2.4f;
+
+            data[i] = (float)System.Math.Tanh((0.22f * engine + slap) * 1.2f) * 0.7f;
+        }
+
+        helicopter = Make("Helicopter", data, rate);
+        return helicopter;
+    }
+
+    // The crackle of a campfire: soft hiss, random pops and a gentle swell. Loops perfectly.
+    public static AudioClip Fire()
+    {
+        if (fire != null) return fire;
+
+        const int rate = 22050;
+        const float duration = 2f;
+        int count = (int)(rate * duration);
+        int fade = (int)(rate * 0.2f);
+        // CrossfadeLoop needs count + fade samples: the last 'fade' are a copy of the start
+        // so the end blends into the beginning without a click.
+        float[] data = new float[count + fade];
+        System.Random rng = new System.Random(101);
+        float low = 0f, mid = 0f;
+
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)rate;
+            float noise = (float)rng.NextDouble() * 2f - 1f;
+            low += (noise - low) * 0.2f;
+            mid += (noise - mid) * 0.7f;
+
+            // Occasional pops (embers cracking).
+            float pop = rng.NextDouble() < 0.02f ? (float)rng.NextDouble() * 0.4f : 0f;
+
+            // Soft swell like breathing flames.
+            float swell = 0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 0.8f * t + 1f);
+
+            float sample = (0.5f * low + 0.3f * (mid - low) + pop) * swell * 0.06f;
+            data[i] = (float)System.Math.Tanh(sample * 1.5f);
+        }
+
+        // Copy the start to the end for the loop crossfade.
+        for (int i = 0; i < fade; i++)
+            data[count + i] = data[i];
+
+        // Crossfade loop so it loops without a click.
+        fire = Make("Fire", CrossfadeLoop(data, count, fade), rate);
+        return fire;
+    }
+
+    // Interference of an old radio: filtered noise and a few crackles.
+    public static AudioClip RadioStatic()
+    {
+        if (radioStatic != null) return radioStatic;
+
+        const int rate = 22050;
+        int count = (int)(rate * 1.5f);
+        float[] data = new float[count];
+        System.Random rng = new System.Random(57);
+        float low = 0f, mid = 0f;
+
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)rate;
+            float noise = (float)rng.NextDouble() * 2f - 1f;
+            low += (noise - low) * 0.3f;
+            mid += (noise - mid) * 0.8f;
+
+            float crackle = rng.NextDouble() < 0.004 ? (float)rng.NextDouble() * 1.6f : 0f;
+            float env = Mathf.Min(1f, t / 0.05f) * Mathf.Min(1f, (1.5f - t) / 0.1f);
+            data[i] = (float)System.Math.Tanh((0.4f * low + 0.5f * (mid - low) + crackle) * env) * 0.7f;
+        }
+
+        radioStatic = Make("RadioStatic", data, rate);
+        return radioStatic;
+    }
+
+    // A short clean tone of the radio (the "voice" of the ranger).
+    public static AudioClip Beep()
+    {
+        if (beep != null) return beep;
+
+        const int rate = 22050;
+        int count = (int)(rate * 0.16f);
+        float[] data = new float[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)rate;
+            float env = Mathf.Min(1f, t / 0.01f) * Mathf.Min(1f, (0.16f - t) / 0.03f);
+            data[i] = Mathf.Sin(2f * Mathf.PI * 760f * t) * env * 0.5f;
+        }
+
+        beep = Make("Beep", data, rate);
+        return beep;
     }
 
     // ================================================================ playing

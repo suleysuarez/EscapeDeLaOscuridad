@@ -37,6 +37,7 @@ public class KeyContainer : MonoBehaviour
 
         UpdatePrompt();
         NoiseSystem.Make(transform.position, 0.35f, 7f); // drawers and doors of furniture are heard
+        InteractionSounds.Furniture(transform.position);
 
         // Only the first time it is opened do we look inside.
         if (!isOpen || searched) return;
@@ -46,7 +47,7 @@ public class KeyContainer : MonoBehaviour
         {
             PlayerItems items = FindFirstObjectByType<PlayerItems>();
             if (items != null) items.Add(keyItemName);
-            PlayerInteractor.ShowMessage("¡Encontraste una llave!");
+            // Level1KeyObserver shows the single "Has encontrado la llave" message and raises the alert.
         }
         else
         {

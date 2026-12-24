@@ -36,6 +36,11 @@ public class Door : MonoBehaviour
         get { return isOpen; }
     }
 
+    public bool IsAtOpenPosition
+    {
+        get { return isOpen && Quaternion.Angle(transform.localRotation, openRotation) < 1f; }
+    }
+
     // Where the closed door is (middle of the leaf). The monster uses it to know when to open it.
     public Vector3 ClosedCenter
     {
@@ -59,6 +64,7 @@ public class Door : MonoBehaviour
         ajar = 0f;
         UpdatePrompt();
         NoiseSystem.Make(transform.position, 0.4f, 9f);
+        InteractionSounds.Door(transform.position);
     }
 
     public void SetOpen(bool open)
@@ -67,6 +73,7 @@ public class Door : MonoBehaviour
         isOpen = open;
         ajar = 0f;
         UpdatePrompt();
+        InteractionSounds.Door(transform.position);
     }
 
     void Update()

@@ -1,24 +1,27 @@
 using UnityEngine;
 
-// The player's heartbeat. It is silent while the monster is far away and speeds up and gets louder as it
-// gets closer, and even more when it is hunting or searching for him. Hiding with the monster close is the
-// most tense moment of the game: the heart is loud and the monster is right there.
-// It only depends on distance and on what the monster is doing (not on the walls), like a real fear.
+// The player's heartbeat. It is silent while the monsters are far away and speeds up and gets louder as
+// the nearest danger gets closer, and even more when one of them is hunting or searching for him. Hiding
+// with a monster close is the most tense moment of the game: the heart is loud and the monster is right there.
+// It only depends on distance and on what each monster is doing (not on the walls), like a real fear.
+// Level 2 has three monsters: the one that produces the most fear is the one that is used.
 // Put it on the "GameFlow" object.
 public class FearAudio : MonoBehaviour
 {
     [Range(0f, 1f)] public float masterVolume = 0.8f;
-    [Tooltip("The heart starts to be heard when the monster is closer than this.")]
+    [Tooltip("The heart starts to be heard when a monster is closer than this.")]
     public float hearingDistance = 24f;
 
-    private MonsterBrain brain;
+    private MonsterBrain[] brains;
     private Transform player;
     private AudioSource source;
     private float timer;
+    private float nextBrainRefresh;
 
     void Start()
     {
-        brain = FindFirstObjectByType<MonsterBrain>();
+        brains = FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+
         PlayerMovement movement = FindFirstObjectByType<PlayerMovement>();
         if (movement != null) player = movement.transform;
 
@@ -29,25 +32,47 @@ public class FearAudio : MonoBehaviour
 
     void Update()
     {
-        if (brain == null || player == null || CaptureSequence.InProgress) return;
+        if (player == null || CaptureSequence.InProgress) return;
 
-        float distance = Vector3.Distance(player.position, brain.transform.position);
-        float near = Mathf.Clamp01(1f - distance / hearingDistance);
-
-        float state;
-        switch (brain.State)
+        // The third monster wakes up during the level: refresh the list now and then.
+        if (brains == null || brains.Length < 3)
         {
-            case MonsterBrain.MonsterState.Chase: state = 1f; break;
-            case MonsterBrain.MonsterState.Search: state = 0.7f; break;
-            case MonsterBrain.MonsterState.Scripted: state = 0.6f; break;
-            case MonsterBrain.MonsterState.Investigate: state = 0.5f; break;
-            default: state = 0.35f; break;
+            if (Time.time >= nextBrainRefresh)
+            {
+                nextBrainRefresh = Time.time + 1f;
+                brains = FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            }
         }
 
-        float fear = near * state;
+        float fear = 0f;
 
-        // Hiding with the monster close: the heart pounds.
-        if (PlayerStatus.IsHidden && distance < 12f) fear = Mathf.Max(fear, 0.85f);
+        if (brains != null)
+        {
+            foreach (MonsterBrain brain in brains)
+            {
+                if (brain == null) continue;
+
+                float distance = Vector3.Distance(player.position, brain.transform.position);
+                float near = Mathf.Clamp01(1f - distance / hearingDistance);
+
+                float state;
+                switch (brain.State)
+                {
+                    case MonsterBrain.MonsterState.Chase: state = 1f; break;
+                    case MonsterBrain.MonsterState.Search: state = 0.7f; break;
+                    case MonsterBrain.MonsterState.Scripted: state = 0.6f; break;
+                    case MonsterBrain.MonsterState.Investigate: state = 0.5f; break;
+                    default: state = 0.35f; break;
+                }
+
+                float level = near * state;
+
+                // Hiding with a monster close: the heart pounds.
+                if (PlayerStatus.IsHidden && distance < 12f) level = Mathf.Max(level, 0.85f);
+
+                if (level > fear) fear = level;
+            }
+        }
 
         if (fear < 0.12f)
         {

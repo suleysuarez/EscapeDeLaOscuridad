@@ -38,7 +38,10 @@ public class PlayerInteractor : MonoBehaviour
             Interactable candidate = hit.GetComponentInParent<Interactable>();
             if (candidate == null || !candidate.enabled) continue;
 
-            float distance = (candidate.transform.position - transform.position).sqrMagnitude;
+            // Measure to the collider surface instead of the interactable's transform.
+            // Hinged doors place that transform at the hinge, away from the usable leaf,
+            // which otherwise forces the player to stand at the edge of the doorway.
+            float distance = (hit.ClosestPoint(transform.position) - transform.position).sqrMagnitude;
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -62,6 +65,8 @@ public class PlayerInteractor : MonoBehaviour
 
     void OnGUI()
     {
+        if (PauseMenu.IsOpen) return;
+
         if (promptStyle == null)
         {
             promptStyle = new GUIStyle(GUI.skin.label)

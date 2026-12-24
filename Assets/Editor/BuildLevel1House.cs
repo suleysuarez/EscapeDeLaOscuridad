@@ -8,6 +8,8 @@ using UnityEngine.SceneManagement;
 // Run it from the menu: Tools > Escape > Build Level 1 House (L-shaped).
 // It is safe to run more than once: it deletes and rebuilds only the "House" object.
 //
+// LEGACY BUILDER: this creates the original, larger layout. After running
+// Tools > Escape > Reorganize Level 1 (Compact), do NOT run this builder again.
 // Layout (x to the right, z towards the back, the player starts at 0,0):
 //   Front arm  x -12..24, z -6..8   -> living room (x -12..6) + dining/kitchen (x 6..24)
 //   Back wing  x -12..10, z 8..20   -> bedroom (x -12..-2), hallway (x -2..1),

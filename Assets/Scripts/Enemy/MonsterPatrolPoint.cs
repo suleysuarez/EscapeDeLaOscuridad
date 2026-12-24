@@ -11,6 +11,9 @@ public class MonsterPatrolPoint : MonoBehaviour
 
     [HideInInspector] public float lastVisitTime = -999f;
 
+    [Tooltip("After the level 1 key is found, the monster revisits these points more often (the living room).")]
+    public bool alertPatrolZone;
+
     void OnDrawGizmos()
     {
         Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.9f);
