@@ -103,6 +103,15 @@ public class MonsterSenses : MonoBehaviour
     {
         if (player == null || !nav.Agent.isOnNavMesh) return;
 
+        // At the beginning of a run the monster patrols but cannot notice the player yet.
+        if (brain != null && brain.GraceActive)
+        {
+            Awareness = 0f;
+            CanSeePlayer = false;
+            tickTimer = 0f;
+            return;
+        }
+
         // 10 times per second is enough and keeps the raycasts cheap.
         tickTimer += Time.deltaTime;
         if (tickTimer < 0.1f) return;
@@ -182,6 +191,11 @@ public class MonsterSenses : MonoBehaviour
 
     float VisibleFraction(Vector3 eye)
     {
+        // A player climbing the ladder temporarily disables the CharacterController,
+        // so an unobstructed ray may end without hitting a player collider. Hiding spots
+        // remain invisible because they explicitly mark the player as hidden.
+        if (PlayerStatus.IsHidden) return 0f;
+
         Vector3 center = player.position;
         Vector3[] points = { center + Vector3.down * 0.8f, center, center + Vector3.up * 0.8f };
         int seen = 0;
@@ -192,11 +206,8 @@ public class MonsterSenses : MonoBehaviour
             float length = direction.magnitude;
             RaycastHit hit;
 
-            if (Physics.Raycast(eye, direction / length, out hit, length + 0.5f, ~0, QueryTriggerInteraction.Ignore)
-                && hit.collider.GetComponentInParent<PlayerMovement>() != null)
-            {
-                seen++;
-            }
+            if (!Physics.Raycast(eye, direction / length, out hit, length + 0.5f, ~0, QueryTriggerInteraction.Ignore) ||
+                hit.collider.GetComponentInParent<PlayerMovement>() != null) seen++;
         }
 
         return seen / (float)points.Length;
@@ -207,6 +218,7 @@ public class MonsterSenses : MonoBehaviour
     void OnNoise(Vector3 position, float loudness, float radius)
     {
         if (brain == null || nav == null || !nav.Agent.isOnNavMesh) return;
+        if (brain.GraceActive) return;
 
         // A hidden player is only heard from very close.
         float straight = Vector3.Distance(transform.position, position);

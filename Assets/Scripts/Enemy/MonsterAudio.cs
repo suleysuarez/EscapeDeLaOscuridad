@@ -78,7 +78,7 @@ public class MonsterAudio : MonoBehaviour
 
     // ---------- Reactions to what the brain does ----------
 
-    void OnStateChanged(MonsterBrain.MonsterState previous, MonsterBrain.MonsterState next)
+    void OnStateChanged(MonsterBrain source, MonsterBrain.MonsterState previous, MonsterBrain.MonsterState next)
     {
         if (voiceSource == null) return;
 

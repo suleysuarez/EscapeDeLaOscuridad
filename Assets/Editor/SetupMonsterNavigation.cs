@@ -30,10 +30,10 @@ public static class SetupMonsterNavigation
         { "Salón", "Cocina/comedor", "Pasillo", "Dormitorio", "Estudio", "Baño", "Porche (entrada)" };
     static readonly Vector3[] CheckPoints =
     {
-        new Vector3(-6f, 0f, 2f), new Vector3(30f, 0f, 4f), new Vector3(-1f, 0f, 28f), new Vector3(-14f, 0f, 28f),
-        new Vector3(11f, 0f, 22f), new Vector3(11f, 0f, 34f), new Vector3(0f, 0f, -14f)
+        new Vector3(-17f, 0f, -2f), new Vector3(18f, 0f, -4f), new Vector3(-5f, 0f, 24f), new Vector3(-16f, 0f, 24f),
+        new Vector3(8f, 0f, 18f), new Vector3(8f, 0f, 28f), new Vector3(-12f, 0f, -16f)
     };
-    static readonly Vector3 StartPoint = new Vector3(0f, 0f, 0f); // where the player starts
+    static readonly Vector3 StartPoint = new Vector3(-12f, 0f, -8f); // where the player starts
 
     [MenuItem("Tools/Escape/Setup Monster Navigation")]
     public static void Setup()
@@ -123,8 +123,11 @@ public static class SetupMonsterNavigation
         // ---- 4. Check the result ----
         string report = Verify(ignored);
         Debug.Log(report);
-        EditorUtility.DisplayDialog("Escape de la oscuridad",
-            "NavMesh creado. Mira el informe en la Console (resumen):\n\n" + report.Split('\n')[1] + "\n\nGuarda la escena con Ctrl+S.", "OK");
+        if (!Application.isBatchMode)
+        {
+            EditorUtility.DisplayDialog("Escape de la oscuridad",
+                "NavMesh creado. Mira el informe en la Console (resumen):\n\n" + report.Split('\n')[1] + "\n\nGuarda la escena con Ctrl+S.", "OK");
+        }
     }
 
     static string Verify(int ignored)
@@ -140,7 +143,7 @@ public static class SetupMonsterNavigation
             area += Mathf.Abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) * 0.5f;
         }
         sb.AppendLine("NavMesh: " + (tri.indices.Length / 3) + " triangles, " + Mathf.RoundToInt(area)
-                      + " m2 walkable (floor of the house is about 3000 m2 minus furniture). Ignored in the bake: "
+                      + " m2 walkable (floor of the compact house is about 2000 m2 minus furniture). Ignored in the bake: "
                       + ignored + " objects (ground, doors).");
 
         NavMeshHit startHit;
@@ -180,7 +183,7 @@ public static class SetupMonsterNavigation
         System.Random rng = new System.Random(5);
         for (int i = 0; i < 300; i++)
         {
-            Vector3 p = new Vector3(Mathf.Lerp(-22f, 46f, (float)rng.NextDouble()), 0f, Mathf.Lerp(-10f, 38f, (float)rng.NextDouble()));
+            Vector3 p = new Vector3(Mathf.Lerp(-26f, 26f, (float)rng.NextDouble()), 0f, Mathf.Lerp(-12f, 36f, (float)rng.NextDouble()));
             NavMeshHit hit;
             if (!NavMesh.SamplePosition(p, out hit, 0.3f, NavMesh.AllAreas)) continue;
 

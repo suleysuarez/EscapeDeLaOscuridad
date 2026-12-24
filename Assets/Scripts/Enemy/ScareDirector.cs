@@ -27,6 +27,8 @@ public class ScareDirector : MonoBehaviour
     [Tooltip("Calm after a chase: no scares for this long.")]
     public float calmAfterChase = 70f;
     public float maxScareTime = 26f;
+    [Tooltip("The forest (level 2) has no bedroom/study/bathroom doors: turn this off there.")]
+    public bool allowDoorAjar = true;
 
     [Header("Where the scares can happen (distance to the player, in world units)")]
     public Vector2 doorRange = new Vector2(10f, 34f);
@@ -39,11 +41,12 @@ public class ScareDirector : MonoBehaviour
 
     private enum Kind { DoorAjar, Glimpse, Watch, Prowl }
 
-    private MonsterBrain brain;
+    private MonsterBrain[] brains;
+    private MonsterBrain brain;          // the monster that performs the current scare
     private MonsterNavigation nav;
     private Transform player;
     private Door[] doors;
-    private MonsterPatrolPoint[] points;
+    private MonsterPatrolPoint[] points; // the patrol points of 'brain'
 
     private float nextScare;
     private float lastChaseTime = -999f;
@@ -55,42 +58,87 @@ public class ScareDirector : MonoBehaviour
     private bool ajarDone;
     private float seenTimer;
     private bool forceNow;
+    private float nextBrainRefresh;
 
     void Start()
     {
-        brain = FindFirstObjectByType<MonsterBrain>();
+        brains = FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         PlayerMovement movement = FindFirstObjectByType<PlayerMovement>();
         if (movement != null) player = movement.transform;
-        if (brain != null) nav = brain.GetComponent<MonsterNavigation>();
 
         doors = FindObjectsByType<Door>(FindObjectsSortMode.None);
-        points = FindObjectsByType<MonsterPatrolPoint>(FindObjectsSortMode.None);
 
         nextScare = Time.time + firstScareDelay + Random.Range(0f, 20f);
 
-        if (brain != null) brain.StateChanged += OnBrainState;
+        foreach (MonsterBrain candidate in brains) candidate.StateChanged += OnBrainState;
     }
 
     void OnDestroy()
     {
-        if (brain != null) brain.StateChanged -= OnBrainState;
+        if (brains == null) return;
+
+        foreach (MonsterBrain candidate in brains)
+        {
+            if (candidate != null) candidate.StateChanged -= OnBrainState;
+        }
     }
 
-    void OnBrainState(MonsterBrain.MonsterState previous, MonsterBrain.MonsterState next)
+    void OnBrainState(MonsterBrain source, MonsterBrain.MonsterState previous, MonsterBrain.MonsterState next)
     {
         if (next == MonsterBrain.MonsterState.Chase) lastChaseTime = Time.time;
 
-        // Anything but a calm patrol cancels the scare in progress.
-        if (active && next != MonsterBrain.MonsterState.Scripted && next != MonsterBrain.MonsterState.Patrol)
+        // Anything but a calm patrol cancels the scare in progress (only if it is the monster
+        // that was performing it: another monster chasing does not cancel a scripted scare).
+        if (active && source == brain && next != MonsterBrain.MonsterState.Scripted && next != MonsterBrain.MonsterState.Patrol)
         {
             active = false;
             nextScare = Time.time + (next == MonsterBrain.MonsterState.Chase ? calmAfterChase : Random.Range(scareInterval.x, scareInterval.y));
         }
     }
 
+    // Keeps the subscription list in sync with the monsters that are awake right now.
+    void RefreshBrains()
+    {
+        MonsterBrain[] current = FindObjectsByType<MonsterBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+
+        foreach (MonsterBrain old in brains)
+        {
+            if (old == null) continue;
+
+            bool stillThere = false;
+            foreach (MonsterBrain candidate in current)
+            {
+                if (candidate == old) { stillThere = true; break; }
+            }
+
+            if (!stillThere) old.StateChanged -= OnBrainState;
+        }
+
+        foreach (MonsterBrain candidate in current)
+        {
+            bool known = false;
+            foreach (MonsterBrain old in brains)
+            {
+                if (candidate == old) { known = true; break; }
+            }
+
+            if (!known) candidate.StateChanged += OnBrainState;
+        }
+
+        brains = current;
+    }
+
     void Update()
     {
-        if (brain == null || player == null || nav == null || CaptureSequence.InProgress) return;
+        if (player == null || CaptureSequence.InProgress) return;
+
+        // In the forest the third monster wakes up when the radio is used: add it to the list so
+        // its chases pause the scares and it can perform them too.
+        if (Time.time >= nextBrainRefresh)
+        {
+            nextBrainRefresh = Time.time + 2f;
+            RefreshBrains();
+        }
 
 #if UNITY_EDITOR
         if (Input.GetKeyDown(KeyCode.B)) forceNow = true;
@@ -106,22 +154,44 @@ public class ScareDirector : MonoBehaviour
         if (!due) return;
 
         // Conditions: a calm patrol, nobody hidden, and a long time since the last chase.
-        bool calm = brain.State == MonsterBrain.MonsterState.Patrol
-                    && !PlayerStatus.IsHidden
-                    && Time.time - lastChaseTime > calmAfterChase;
-        if (!calm && !forceNow) return;
-        if (brain.State != MonsterBrain.MonsterState.Patrol) { forceNow = false; return; }
+        if (PlayerStatus.IsHidden) { forceNow = false; return; }
+        if (Time.time - lastChaseTime <= calmAfterChase && !forceNow) return;
+
+        MonsterBrain chosen = PickBrain();
+        if (chosen == null) { forceNow = false; return; }
 
         forceNow = false;
-        StartScare();
+        StartScare(chosen);
+    }
+
+    // A monster that is calmly patrolling and can really do a scripted scare.
+    MonsterBrain PickBrain()
+    {
+        List<MonsterBrain> candidates = new List<MonsterBrain>();
+
+        foreach (MonsterBrain candidate in brains)
+        {
+            if (candidate == null || candidate.enabled == false) continue;
+            if (candidate.State != MonsterBrain.MonsterState.Patrol) continue;
+            if (candidate.GraceActive) continue;
+            if (candidate.Navigation == null) continue;
+            candidates.Add(candidate);
+        }
+
+        return candidates.Count == 0 ? null : candidates[Random.Range(0, candidates.Count)];
     }
 
     // ---------- Choosing and starting a scare ----------
 
-    void StartScare()
+    void StartScare(MonsterBrain chosen)
     {
+        brain = chosen;
+        nav = chosen.Navigation;
+        points = chosen.PatrolPoints;
+        if (points == null) points = new MonsterPatrolPoint[0];
+
         Door ajarDoor = null;
-        MonsterPatrolPoint ajarRoom = FindAjarDoor(out ajarDoor);
+        MonsterPatrolPoint ajarRoom = allowDoorAjar ? FindAjarDoor(out ajarDoor) : null;
         MonsterPatrolPoint glimpse = FindPoint(glimpseRange, true, 60f);
         MonsterPatrolPoint watch = FindPoint(watchRange, false, 70f);
 
@@ -134,10 +204,10 @@ public class ScareDirector : MonoBehaviour
         // Never the same one twice in a row (unless nothing else is possible).
         if (last.HasValue && options.Exists(k => k != last.Value)) options.RemoveAll(k => k == last.Value);
 
-        Kind chosen = options[Random.Range(0, options.Count)];
+        Kind kind = options[Random.Range(0, options.Count)];
         bool started = false;
 
-        switch (chosen)
+        switch (kind)
         {
             case Kind.DoorAjar:
                 started = brain.BeginScripted(ajarRoom.transform.position, 9f, ajarDoor.ClosedCenter, false, true);
@@ -171,7 +241,7 @@ public class ScareDirector : MonoBehaviour
             return;
         }
 
-        current = chosen;
+        current = kind;
         active = true;
         activeStart = Time.time;
     }
@@ -275,7 +345,7 @@ public class ScareDirector : MonoBehaviour
         {
             // It is behind the door now: it pushes it open a crack, and the wood groans.
             activeDoor.SetAjar(0.28f);
-            ProceduralSounds.PlayAt(ProceduralSounds.Creak(), activeDoor.ClosedCenter, 0.7f, 40f);
+            ProceduralSounds.PlayAt(ProceduralSounds.Creak(), activeDoor.ClosedCenter, 0.7f * AudioSettingsController.SfxScale, 40f);
             ajarDone = true;
         }
 
@@ -298,6 +368,10 @@ public class ScareDirector : MonoBehaviour
         active = false;
         last = current;
         nextScare = Time.time + Random.Range(scareInterval.x, scareInterval.y);
+
+        brain = null;
+        nav = null;
+        points = null;
     }
 
     // ---------- Helpers ----------

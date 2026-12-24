@@ -42,6 +42,7 @@ public class PlayerItems : MonoBehaviour
         {
             items.Add(itemName);
             selected = items.Count - 1; // the new item becomes the selected one
+            InteractionSounds.Pickup(transform.position);
         }
     }
 
@@ -53,7 +54,8 @@ public class PlayerItems : MonoBehaviour
 
     void Update()
     {
-        if (items.Count == 0) return;
+        // Inside a hiding place the player only has E: he cannot change or drop what he carries.
+        if (items.Count == 0 || PlayerStatus.IsHidden) return;
 
         for (int i = 0; i < items.Count && i < 9; i++)
         {
@@ -87,9 +89,11 @@ public class PlayerItems : MonoBehaviour
         Remove(itemName);
         NoiseSystem.Make(transform.position, 0.5f, 8f); // an item hitting the floor is heard
 
-        entry.pickupObject.transform.position = FindDropPosition();
+        Vector3 dropPosition = FindDropPosition();
+        entry.pickupObject.transform.position = dropPosition;
         entry.pickupObject.transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y + 90f, 0f);
         entry.pickupObject.SetActive(true);
+        InteractionSounds.Drop(dropPosition);
     }
 
     Vector3 FindDropPosition()
@@ -130,7 +134,7 @@ public class PlayerItems : MonoBehaviour
 
     void OnGUI()
     {
-        if (items.Count == 0) return;
+        if (PauseMenu.IsOpen || items.Count == 0) return;
 
         if (slotStyle == null)
         {

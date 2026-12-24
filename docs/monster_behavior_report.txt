@@ -3,9 +3,9 @@
 Patrol points: 13, hiding places: 4, doors: 3
 
 --- 1. Patrol (240 s) ---
-Visited 11 stops, 8 different places of 13. Route: Pasillo_Norte > Dormitorio_Fondo > Cocina_Este > Comedor > Salon_Oeste > Bano > Cocina_Este > Salon_Centro > Pasillo_Norte > Estudio > Cocina_Este
+Visited 12 stops, 9 different places of 13. Route: Comedor > Pasillo_Sur > Dormitorio_Fondo > Salon_Oeste > Bano > Salon_Norte > Comedor > Salon_Oeste > Salon_Entrada > Bano > Dormitorio > Cocina
 Times stuck: 0. Doors it opened: 3 of 3. Repeated 3-place sequences: 0
-  [ok]   Patrol covers the house: 8 different places in 240 s (expected 8 or more).
+  [ok]   Patrol covers the house: 9 different places in 240 s (expected 8 or more).
   [ok]   Patrol does not get stuck: 0 time(s) (expected 0).
   [ok]   Patrol route changes: 0 repeated 3-place sequence(s) (expected 1 or fewer).
 
@@ -38,17 +38,17 @@ State changes: Patrol@0.0s  Chase@0.1s  Search@3.7s  Patrol@21.2s
   [ok]   Search duration 17,5 s is within the expected 8 to 26 s.
 
 --- 4. Hiding ---
-  [ok]   It FINDS a player it saw go into HideSpot_Shower_Bathroom (the monster started at Cocina, 21 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 17,5 s.
-  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_Bedroom (the monster started at Salon_Norte, 18 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 11,5 s.
-  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_LivingRoom (the monster started at Salon_Centro, 26 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 7,7 s.
-  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_Study (the monster started at Cocina, 19 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 11,0 s.
-  [ok]   It does NOT find a player it did not see go in (he hid 37 m away from where it lost him) - 50 s without finding him.
+  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_LivingRoom (the monster started at Salon_Norte, 21 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 6,4 s.
+  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_Study (the monster started at Cocina_Este, 21 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 13,7 s.
+  [ok]   It FINDS a player it saw go into HideSpot_Shower_Bathroom (the monster started at Cocina_Este, 25 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 20,2 s.
+  [ok]   It FINDS a player it saw go into HideSpot_Wardrobe_Bedroom (the monster started at Salon_Oeste, 23 m away in a straight line, the farthest by the walking route; he was last seen 4 m from it) after 13,8 s.
+  [ok]   It does NOT find a player it did not see go in (he hid 47 m away from where it lost him) - 50 s without finding him.
 
 --- 5. Escape: the player runs, the monster starts 8 m behind ---
-Run of 53 m at 5,4 m/s; monster chase speed 5,6 m/s. Gap every 2 s: 9,8 9,0 8,6 8,2 8,3 
-Result: reached the goal after 9,6 s without being caught. Smallest gap: 7,9 m. State changes: Chase@0.1s
-  [ok]   A straight run is not hopeless: not caught.
-  [ok]   The monster really chases: smallest gap 7,9 m (a gap that stays at 8 m would mean it does not chase).
+Run of 39 m at 5,4 m/s; monster chase speed 5,6 m/s. Gap every 2 s: 9,6 9,3 10,1 8,7 
+Result: reached the goal after 7,1 s without being caught. Smallest gap: 6,8 m. State changes: Chase@0.1s
+  [ok]   A long run is not hopeless: not caught.
+  [ok]   The monster really chases: smallest gap 6,8 m (a gap that stays at 8 m would mean it does not chase).
   [ok]   The monster is at least as fast as the running player (5,6 vs 5,4 m/s).
 
 SUMMARY: 34 ok, 0 warnings, 0 failures.

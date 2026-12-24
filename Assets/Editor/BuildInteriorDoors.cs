@@ -39,9 +39,9 @@ public static class BuildInteriorDoors
 
     static readonly Spec[] Doors =
     {
-        new Spec("Door_Bedroom", -2f, 10f, -90f),   // opens into the bedroom (west)
-        new Spec("Door_Study", 1f, 10f, 90f),       // opens into the study (east)
-        new Spec("Door_Bathroom", 1f, 16f, 90f)     // opens into the bathroom (east)
+        new Spec("Door_Bedroom", -4f, 7.5f, -90f),   // opens into the bedroom (west)
+        new Spec("Door_Study", -1f, 7.5f, 90f),      // opens into the study (east)
+        new Spec("Door_Bathroom", -1f, 13.5f, 90f)   // opens into the bathroom (east)
     };
 
     [MenuItem("Tools/Escape/Build Interior Doors")]

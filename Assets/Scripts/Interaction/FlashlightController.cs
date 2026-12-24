@@ -14,9 +14,18 @@ public class FlashlightController : MonoBehaviour
     private Light flashlight;
     private PlayerItems playerItems;
 
+    public Light FlashlightLight
+    {
+        get
+        {
+            if (flashlight == null) flashlight = GetComponent<Light>() ?? GetComponentInChildren<Light>(true);
+            return flashlight;
+        }
+    }
+
     void Start()
     {
-        flashlight = GetComponentInChildren<Light>();
+        flashlight = GetComponent<Light>() ?? GetComponentInChildren<Light>(true);
         playerItems = GetComponentInParent<PlayerItems>();
 
         if (flashlight != null)
@@ -41,6 +50,7 @@ public class FlashlightController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F))
         {
             flashlight.enabled = !flashlight.enabled;
+            InteractionSounds.Flashlight(flashlight.transform.position);
         }
     }
 

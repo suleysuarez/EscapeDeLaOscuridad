@@ -20,9 +20,13 @@ public class CameraViewSwitch : MonoBehaviour
     private Camera cam;
     private CameraFollow follow;
     private Transform player;
-    private Renderer[] playerRenderers;
 
     private bool firstPerson;
+    private bool hiddenPeekActive;
+    private bool followEnabledBeforePeek;
+    private bool firstPersonBeforePeek;
+    private Vector3 hiddenPeekPosition;
+    private Quaternion rotationBeforePeek;
 
     // True while the first person view is active.
     public bool IsFirstPerson { get { return firstPerson; } }
@@ -35,6 +39,58 @@ public class CameraViewSwitch : MonoBehaviour
     private float savedFov;
     private float savedNear;
     private Quaternion savedRotation;
+
+    public Vector2 GetLookAngles()
+    {
+        return new Vector2(yaw, pitch);
+    }
+
+    public void SetLookAngles(Vector2 angles)
+    {
+        yaw = angles.x;
+        pitch = Mathf.Clamp(angles.y, -80f, 80f);
+        if (firstPerson && player != null) player.rotation = Quaternion.Euler(0f, yaw, 0f);
+        if (firstPerson && player != null)
+        {
+            transform.SetPositionAndRotation(
+                player.position + Vector3.up * eyeHeight,
+                Quaternion.Euler(pitch, yaw, 0f));
+        }
+    }
+
+    public void LookToward(Vector3 direction)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.001f) return;
+        yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+        pitch = 0f;
+        if (player != null) player.rotation = Quaternion.Euler(0f, yaw, 0f);
+    }
+
+    public void BeginHiddenPeek(Vector3 cameraPosition, Vector3 lookDirection)
+    {
+        lookDirection.y = 0f;
+        if (lookDirection.sqrMagnitude < 0.001f) lookDirection = Vector3.forward;
+        lookDirection.Normalize();
+
+        hiddenPeekPosition = cameraPosition;
+        hiddenPeekActive = true;
+        firstPersonBeforePeek = firstPerson;
+        rotationBeforePeek = transform.rotation;
+        followEnabledBeforePeek = follow != null && follow.enabled;
+        if (follow != null) follow.enabled = false;
+        yaw = Mathf.Atan2(lookDirection.x, lookDirection.z) * Mathf.Rad2Deg;
+        pitch = 0f;
+        transform.SetPositionAndRotation(hiddenPeekPosition, Quaternion.LookRotation(lookDirection, Vector3.up));
+    }
+
+    public void EndHiddenPeek()
+    {
+        if (!hiddenPeekActive) return;
+        hiddenPeekActive = false;
+        if (follow != null) follow.enabled = followEnabledBeforePeek;
+        if (!firstPersonBeforePeek) transform.rotation = rotationBeforePeek;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoAdd()
@@ -72,14 +128,18 @@ public class CameraViewSwitch : MonoBehaviour
         }
 
         player = movement.transform;
-        playerRenderers = player.GetComponentsInChildren<Renderer>();
-
+        // No cacheamos los renderers: los buscamos dinámicamente en SetPlayerVisible para
+        // asegurar que todas las partes del cuerpo (cabeza, torso, brazos, piernas) se
+        // reactiven al salir de la primera persona, incluso si se añaden después de Start.
         if (startInFirstPerson) Enter();
     }
 
     void Update()
     {
-        if (Input.GetKeyDown(toggleKey))
+        // While the pause menu is open the camera must not react to V, the mouse or the arrows.
+        if (PauseMenu.IsOpen || Time.timeScale <= 0f) return;
+
+        if (!hiddenPeekActive && Input.GetKeyDown(toggleKey))
         {
             if (firstPerson) Exit(); else Enter();
         }
@@ -96,7 +156,7 @@ public class CameraViewSwitch : MonoBehaviour
     // When the window gets the focus back (e.g. after clicking the Game view), lock again.
     void OnApplicationFocus(bool focused)
     {
-        if (focused && firstPerson)
+        if (focused && firstPerson && !PauseMenu.IsOpen && Time.timeScale > 0f)
         {
             LockCursor();
         }
@@ -126,7 +186,7 @@ public class CameraViewSwitch : MonoBehaviour
     void OnGUI()
     {
         // Shown until the first click: the Editor only gives the mouse to the Game view after a click.
-        if (!firstPerson || (clickedSinceEnter && Cursor.lockState == CursorLockMode.Locked)) return;
+        if (PauseMenu.IsOpen || !firstPerson || (clickedSinceEnter && Cursor.lockState == CursorLockMode.Locked)) return;
 
         GUIStyle style = new GUIStyle(GUI.skin.label)
         {
@@ -142,7 +202,7 @@ public class CameraViewSwitch : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!firstPerson) return;
+        if (PauseMenu.IsOpen || Time.timeScale <= 0f || (!firstPerson && !hiddenPeekActive)) return;
 
         Vector2 look = MouseDelta();
         yaw += look.x * mouseSensitivity;
@@ -155,11 +215,16 @@ public class CameraViewSwitch : MonoBehaviour
         if (Input.GetKey(KeyCode.DownArrow)) pitch += keyTurnSpeed * Time.deltaTime;
         pitch = Mathf.Clamp(pitch, -80f, 80f);
 
+        if (hiddenPeekActive)
+        {
+            if (firstPerson && player != null) player.rotation = Quaternion.Euler(0f, yaw, 0f);
+            transform.SetPositionAndRotation(hiddenPeekPosition, Quaternion.Euler(pitch, yaw, 0f));
+            return;
+        }
+
         // Runs after PlayerMovement.Update, so the player always faces where the camera looks.
         player.rotation = Quaternion.Euler(0f, yaw, 0f);
-        transform.SetPositionAndRotation(
-            player.position + Vector3.up * eyeHeight,
-            Quaternion.Euler(pitch, yaw, 0f));
+        transform.SetPositionAndRotation(player.position + Vector3.up * eyeHeight, Quaternion.Euler(pitch, yaw, 0f));
     }
 
     void Enter()
@@ -186,6 +251,7 @@ public class CameraViewSwitch : MonoBehaviour
 
     void Exit()
     {
+        EndHiddenPeek();
         firstPerson = false;
 
         cam.orthographic = savedOrthographic;
@@ -201,10 +267,22 @@ public class CameraViewSwitch : MonoBehaviour
         Cursor.visible = true;
     }
 
-    // Hide the capsule so it does not block the view (the flashlight light is not a renderer).
+    // Called by the pause menu when play resumes in first person: the mouse is usable again
+    // straight away, without showing the "click to look" hint another time.
+    public void ResumeAfterPause()
+    {
+        if (!firstPerson) return;
+        clickedSinceEnter = true;
+        LockCursor();
+    }
+
+    // Hide/show the whole player body. Busca los renderers dinámicamente para no perderse
+    // ninguna parte (cabeza, torso, brazos, piernas) ni fallar si el modelo cambia en runtime.
     void SetPlayerVisible(bool visible)
     {
-        foreach (Renderer r in playerRenderers)
+        if (player == null) return;
+
+        foreach (Renderer r in player.GetComponentsInChildren<Renderer>(true))
         {
             if (r != null) r.enabled = visible;
         }

@@ -30,7 +30,7 @@ public class MonsterNavigation : MonoBehaviour
     public NavMeshAgent Agent { get { return agent; } }
     public bool IsStuck { get; private set; }
     public bool IsOpeningDoor { get { return pendingDoor != null; } }
-    public float Speed { get { return agent.velocity.magnitude; } }
+    public float Speed { get { return agent == null ? 0f : agent.velocity.magnitude; } }
 
     private NavMeshAgent agent;
     private MonsterAnimator animator;
@@ -40,12 +40,21 @@ public class MonsterNavigation : MonoBehaviour
     private float stuckTimer;
     private float nextStuckCheck;
     private bool running;
+    private bool traversingLink;
+    private Vector3 linkStart;
+    private Vector3 linkEnd;
+    private float linkDuration;
+    private float linkElapsed;
 
-    void Start()
+    void Awake()
     {
+        // MonsterBrain.Start() can ask for a patrol move before another component's Start() has run,
+        // so the agent must exist as soon as this object is created.
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponent<MonsterAnimator>();
         doors = FindObjectsByType<Door>(FindObjectsSortMode.None);
+
+        if (agent == null) return;
 
         // Make sure it stands on the NavMesh (if not, the bake is missing).
         NavMeshHit hit;
@@ -59,6 +68,7 @@ public class MonsterNavigation : MonoBehaviour
         }
 
         agent.speed = walkSpeed;
+        agent.autoTraverseOffMeshLink = false;
     }
 
     // ---------- Commands for the brain ----------
@@ -72,6 +82,10 @@ public class MonsterNavigation : MonoBehaviour
     // Same, with the speed chosen by the brain. 'snap' is how far from the target a point of the NavMesh may be.
     public bool MoveTo(Vector3 target, float speed, float snap = 3f)
     {
+        if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (agent == null) return false;
+        if (traversingLink || agent.isOnOffMeshLink) return true;
+
         NavMeshHit hit;
         if (!NavMesh.SamplePosition(target, out hit, snap, NavMesh.AllAreas)) return false;
 
@@ -86,9 +100,27 @@ public class MonsterNavigation : MonoBehaviour
         return agent.SetPath(path);
     }
 
+    // When the player is climbing or standing on the tower, aim for the linked landing
+    // first. The NavMesh cannot sample a moving player above the stairs reliably.
+    public bool TryGetTowerLanding(Vector3 target, out Vector3 landing)
+    {
+        landing = Vector3.zero;
+        Transform tower = GameObject.Find("Forest/Tower")?.transform;
+        Transform link = GameObject.Find("Forest/ClimbLinks/TowerLadder")?.transform;
+        Transform end = link != null ? link.Find("End") : null;
+        if (tower == null || end == null || target.y < tower.position.y + 2f) return false;
+
+        Vector2 targetFlat = new Vector2(target.x, target.z);
+        Vector2 towerFlat = new Vector2(tower.position.x, tower.position.z);
+        if (Vector2.Distance(targetFlat, towerFlat) > 9f) return false;
+
+        landing = end.position;
+        return true;
+    }
+
     public void Stop()
     {
-        if (!agent.isOnNavMesh) return;
+        if (agent == null || !agent.isOnNavMesh) return;
         agent.isStopped = true;
         agent.ResetPath();
     }
@@ -97,6 +129,7 @@ public class MonsterNavigation : MonoBehaviour
     {
         get
         {
+            if (agent == null) return true;
             if (agent.pathPending) return false;
             if (!agent.hasPath) return true;
             return agent.remainingDistance <= agent.stoppingDistance + 0.15f;
@@ -107,11 +140,76 @@ public class MonsterNavigation : MonoBehaviour
 
     void Update()
     {
-        if (!agent.isOnNavMesh) return;
+        if (agent == null || !agent.isOnNavMesh) return;
+
+        if (HandleOffMeshLink()) return;
 
         HandleDoors();
         UpdateAnimation();
         CheckStuck();
+    }
+
+    bool HandleOffMeshLink()
+    {
+        if (!agent.isOnOffMeshLink)
+        {
+            if (traversingLink)
+            {
+                agent.updatePosition = true;
+                agent.updateRotation = true;
+            }
+            traversingLink = false;
+            return false;
+        }
+
+        if (!traversingLink)
+        {
+            OffMeshLinkData data = agent.currentOffMeshLinkData;
+            linkStart = transform.position;
+            linkEnd = data.endPos;
+            // Let this traversal routine own the transform until it reaches the other
+            // endpoint. The previous sideways Bezier arc pulled the monster off the stairs.
+            agent.updatePosition = false;
+            agent.updateRotation = false;
+            float dist = Vector3.Distance(linkStart, linkEnd);
+            float climbSpeed = Mathf.Max(agent.speed, 3.6f);
+            linkDuration = Mathf.Max(0.25f, dist / climbSpeed);
+            linkElapsed = 0f;
+            traversingLink = true;
+            IsStuck = false;
+            stuckTimer = 0f;
+        }
+
+        linkElapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(linkElapsed / linkDuration);
+        Vector3 nextPosition = Vector3.Lerp(linkStart, linkEnd, t);
+        agent.nextPosition = nextPosition;
+        transform.position = nextPosition;
+
+        Vector3 dir = linkEnd - linkStart;
+        dir.y = 0f;
+        if (dir.sqrMagnitude > 0.001f)
+        {
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 10f);
+        }
+
+        if (animator != null)
+        {
+            animator.SetState(running ? MonsterAnimator.AnimState.Run : MonsterAnimator.AnimState.Walk);
+            animator.speedMultiplier = 1f;
+        }
+
+        if (t >= 1f)
+        {
+            transform.position = linkEnd;
+            agent.nextPosition = linkEnd;
+            agent.CompleteOffMeshLink();
+            agent.updatePosition = true;
+            agent.updateRotation = true;
+            traversingLink = false;
+        }
+
+        return true;
     }
 
     void HandleDoors()
@@ -198,6 +296,7 @@ public class MonsterNavigation : MonoBehaviour
     // It has a path but does not move for a while: report it (the brain picks another destination).
     void CheckStuck()
     {
+        if (traversingLink || agent.isOnOffMeshLink) return;
         if (Time.time < nextStuckCheck) return;
         nextStuckCheck = Time.time + 0.5f;
 
