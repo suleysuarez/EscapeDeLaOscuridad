@@ -18,10 +18,8 @@ Videojuego universitario de **terror, supervivencia y exploración** en 2.5D: es
 6. [Estructura del proyecto](#estructura-del-proyecto)
 7. [Cómo ejecutarlo](#cómo-ejecutarlo)
 8. [Herramientas del Editor](#herramientas-del-editor)
-9. [Pruebas](#pruebas)
-10. [Estado del proyecto](#estado-del-proyecto)
-11. [Flujo de trabajo con Git](#flujo-de-trabajo-con-git)
-12. [Documentación](#documentación)
+9. [Flujo de trabajo con Git](#flujo-de-trabajo-con-git)
+10. [Documentación](#documentación)
 
 ## Historia y niveles
 
@@ -239,28 +237,10 @@ Casi todo el contenido se genera con scripts, en el menú **Tools > Escape**. Al
 | Create Reusable Prefabs | `Player.prefab` y `Monster.prefab` |
 | Build Level 2 Forest | Bosque, torre, helicóptero y NavMesh |
 | Setup Level 2 Gameplay | Jugador, tres monstruos, baterías, radio y HUD |
-| Validate Level 2 | Comprueba el Nivel 2 y escribe `docs/level2_report.txt` |
 
 > Los builders de la casa asumen la escena a escala 1 y la casa ahora está bajo `World` (x2): **no los vuelvas a ejecutar sin revisar**. Tras cada menú de Setup, guarda la escena (`Ctrl+S`).
 
 Orden de construcción del Nivel 2: `Create Reusable Prefabs` → `Build Level 2 Forest` → `Setup Level 2 Gameplay` → `Validate Level 2`.
-
-## Pruebas
-
-`Tools > Escape > Run Monster Behavior Tests` ejecuta el monstruo real en Play Mode a tiempo x5 (~4-5 min; no toques teclado ni ratón) y escribe `docs/monster_behavior_report.txt`.
-
-Cubre patrulla, sentidos (distancia, linterna, espalda, escondido, paredes y puertas), persecución, búsqueda, escondites y huida. Último informe: **34 correctas, 0 avisos, 0 fallos**.
-
-## Estado del proyecto
-
-| Área | Estado |
-|---|---|
-| Nivel 1: casa, linterna, llave, escondites, salida | Hecho y probado |
-| Monstruo: IA, sentidos, captura, sonidos y sustos | Hecho; 34/34 pruebas |
-| Menú principal, pausa y opciones | Hecho |
-| Personaje Low Poly del jugador | Integrado en `develop`; falta probarlo en Unity |
-| Nivel 2: bosque, baterías, radio, helicóptero | Implementado; **pendiente de probar en Play Mode** |
-| Limpieza final | Pendiente: quitar el texto de depuración del monstruo y revisar el rendimiento en Intel UHD |
 
 ## Flujo de trabajo con Git
 
@@ -279,8 +259,6 @@ Cubre patrulla, sentidos (distancia, linterna, espalda, escondido, paredes y pue
 | [`docs/documentacion-menu-pausa.md`](docs/documentacion-menu-pausa.md) | Menú de pausa |
 | [`docs/documentacion-linterna.md`](docs/documentacion-linterna.md) | Linterna y atmósfera nocturna |
 | [`docs/documentacion-inventario-y-audio.md`](docs/documentacion-inventario-y-audio.md) | Barra de objetos y audio |
-| [`docs/monster_behavior_report.txt`](docs/monster_behavior_report.txt) | Informe de las pruebas del monstruo |
-| [`docs/level2_report.txt`](docs/level2_report.txt) | Informe de validación del Nivel 2 |
 
 ## Créditos
 
