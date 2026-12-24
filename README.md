@@ -274,13 +274,11 @@ Cubre patrulla, sentidos (distancia, linterna, espalda, escondido, paredes y pue
 
 | Documento | Contenido |
 |---|---|
-| [`CLAUDE.md`](CLAUDE.md) | Contexto completo del proyecto para asistentes de programación |
 | [`docs/documentacion-nivel-2.md`](docs/documentacion-nivel-2.md) | Diseño e implementación del Nivel 2 |
 | [`docs/documentacion-menu-principal.md`](docs/documentacion-menu-principal.md) | Menú principal |
 | [`docs/documentacion-menu-pausa.md`](docs/documentacion-menu-pausa.md) | Menú de pausa |
 | [`docs/documentacion-linterna.md`](docs/documentacion-linterna.md) | Linterna y atmósfera nocturna |
 | [`docs/documentacion-inventario-y-audio.md`](docs/documentacion-inventario-y-audio.md) | Barra de objetos y audio |
-| [`docs/guion-inventario-y-musica.md`](docs/guion-inventario-y-musica.md) | Guion corto para la defensa oral |
 | [`docs/monster_behavior_report.txt`](docs/monster_behavior_report.txt) | Informe de las pruebas del monstruo |
 | [`docs/level2_report.txt`](docs/level2_report.txt) | Informe de validación del Nivel 2 |
 
